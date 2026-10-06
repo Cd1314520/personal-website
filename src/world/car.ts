@@ -70,6 +70,9 @@ export const car = {
   enterOnLand: null as BuildingId | null,
 }
 
+/** Hooks for sound effects (set by the scene; car.ts itself stays pure). */
+export const carEvents: { hop?: () => void; land?: () => void } = {}
+
 let reducedMotion = false
 export const setReducedMotion = (on: boolean) => (reducedMotion = on)
 
@@ -88,6 +91,7 @@ export function hopTo(to: number) {
     height: reducedMotion ? 0 : 1.4 + d * 0.06,
   }
   car.stop = to
+  carEvents.hop?.()
 }
 
 export function hop(dir: Dir) {
@@ -113,6 +117,7 @@ export function stepCar(dt: number): BuildingId | null {
 
   car.hop = null
   car.y = 0
+  carEvents.land?.()
   const enter = car.enterOnLand
   car.enterOnLand = null
   if (enter) return enter

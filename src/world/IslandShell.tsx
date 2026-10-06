@@ -18,6 +18,7 @@ import { content, entriesIn, entryDates } from '../content/index.ts'
 import { useOS } from '../store.ts'
 import { car, hop, ISLAND_HALF, parkAt, STOPS, type Dir } from './car.ts'
 import { useSky } from './skyStore.ts'
+import { initSound, setAmbience, setSound, useSound } from './sound.ts'
 import { openLandmark, useWorld } from './worldStore.ts'
 
 const IslandScene = lazy(() => import('./IslandScene.tsx'))
@@ -74,6 +75,8 @@ function useIslandKeys(active: boolean) {
       if (dir) {
         e.preventDefault()
         if (!e.repeat) hop(dir)
+      } else if (e.code === 'KeyH' && !e.repeat) {
+        w.honk()
       } else if (e.code === 'KeyE' || (e.key === 'Enter' && !isControl(e.target))) {
         // Keyboard way in, for people who can't click the building.
         if (w.near) w.enter(w.near)
@@ -290,6 +293,36 @@ function SkyControl() {
   )
 }
 
+/** Sound on/off (off by default, remembered). */
+function SoundToggle() {
+  const on = useSound((s) => s.on)
+  return (
+    <button
+      type="button"
+      className="hud-icon-btn"
+      aria-pressed={on}
+      aria-label="Sound"
+      title={on ? 'Sound on' : 'Sound off'}
+      onClick={() => setSound(!on)}
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        {on ? <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" /> : <path d="M22 9l-6 6M16 9l6 6" />}
+      </svg>
+    </button>
+  )
+}
+
 function BootScreen() {
   const t = useWorld((s) => s.transition)
   const finish = useWorld((s) => s.finish)
@@ -325,6 +358,7 @@ export function IslandShell({ active }: { active: boolean }) {
   const near = useWorld((s) => s.near)
   const lastBuilding = useOS((s) => s.lastBuilding)
   const sky = useSky((s) => s.sky)
+  const soundOn = useSound((s) => s.on)
   const { profile } = content
   useIslandKeys(active)
 
@@ -338,9 +372,21 @@ export function IslandShell({ active }: { active: boolean }) {
   // Season and time: read the saved pick and the clock, then re-check every minute.
   useEffect(() => {
     useSky.getState().init()
+    initSound()
     const id = setInterval(() => useSky.getState().tick(), 60_000)
     return () => clearInterval(id)
   }, [])
+
+  // Ambience only while the island is on screen and the tab is visible.
+  useEffect(() => {
+    const update = () => setAmbience(active && soundOn && !document.hidden ? sky : null)
+    update()
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+      setAmbience(null)
+    }
+  }, [active, soundOn, sky])
 
   // Coming back out of ChrisOS: park in front of the building we left.
   useEffect(() => {
@@ -376,6 +422,7 @@ export function IslandShell({ active }: { active: boolean }) {
         </div>
         <div className="hud-actions">
           <SkyControl />
+          <SoundToggle />
           <a href="/os" className="hud-skip" onClick={skip}>
             Skip to classic site →
           </a>
@@ -408,6 +455,7 @@ export function IslandShell({ active }: { active: boolean }) {
               Hop between spots
               <br />
               Click a building to go in
+              <br />H · honk
             </p>
           </div>
           {focused ? <PromptCard b={focused} /> : <p className="hud-card hud-tap">Tap a building to go inside</p>}

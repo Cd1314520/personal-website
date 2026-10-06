@@ -6,10 +6,11 @@ import { Vector3, type Group, type Mesh } from 'three'
 import { BUILDINGS, type BuildingId } from '../config/buildings.ts'
 import { LANDMARKS } from '../config/landmarks.ts'
 import { content } from '../content/index.ts'
-import { car, currentBuilding, hopTo, RADIUS, setReducedMotion, stepCar, STOPS } from './car.ts'
+import { car, carEvents, currentBuilding, hopTo, RADIUS, setReducedMotion, stepCar, STOPS } from './car.ts'
 import { Atmosphere, NightSky, Weather } from './AtmosphereFx.tsx'
 import { BuildingMesh, Car, Decor, Ground, Lamps, Podium, Snowfall, Trees } from './models.tsx'
 import { occluder, setOpacity } from './occlusion.ts'
+import { play } from './sound.ts'
 import { C, mat, MODEL_HEIGHT } from './palette.ts'
 import { openLandmark, PUSH_FULL_S, PUSH_SHORT_S, useWorld } from './worldStore.ts'
 
@@ -65,20 +66,54 @@ function CameraRig() {
 
 function CarController() {
   const ref = useRef<Group>(null)
+  const honkedAt = useWorld((s) => s.honkedAt)
+  const honking = useWorld((s) => s.honking)
+  const reduced = useMemo(() => reducedMotion(), [])
   useEffect(() => {
-    setReducedMotion(reducedMotion())
-  }, [])
+    setReducedMotion(reduced)
+    carEvents.hop = () => play('hop')
+    carEvents.land = () => play('land')
+    return () => {
+      carEvents.hop = carEvents.land = undefined
+    }
+  }, [reduced])
   useFrame((_, dt) => {
     const w = useWorld.getState()
     if (!w.transition) {
       const enter = stepCar(Math.min(dt, 0.05))
       if (enter) w.enter(enter)
     }
-    ref.current?.position.set(car.x, car.y, car.z)
-    if (ref.current) ref.current.rotation.y = car.heading
+    const g = ref.current
+    if (g) {
+      g.position.set(car.x, car.y, car.z)
+      g.rotation.y = car.heading
+      // Honk: a quick squash and stretch.
+      const t = (performance.now() - w.honkedAt) / 1000
+      const k = !reduced && t < 0.6 ? Math.sin(t * Math.PI * 5) * (0.6 - t) * 0.35 : 0
+      g.scale.set(1 + k * 0.5, 1 - k, 1 + k * 0.5)
+    }
     w.setNear(w.transition ? null : (currentBuilding()?.id ?? null))
   })
-  return <Car ref={ref} />
+  return (
+    <group
+      onClick={(e) => {
+        e.stopPropagation()
+        useWorld.getState().honk()
+      }}
+      onPointerOver={pointer(true)}
+      onPointerOut={pointer(false)}
+    >
+      <Car ref={ref}>
+        {honking && (
+          <Html position={[0, 3.2, 0]} center zIndexRange={[2, 1]}>
+            <span key={honkedAt} className="honk-bubble" aria-hidden="true">
+              Beep beep!
+            </span>
+          </Html>
+        )}
+      </Car>
+    </group>
+  )
 }
 
 const pointer = (on: boolean) => () => (document.body.style.cursor = on ? 'pointer' : '')

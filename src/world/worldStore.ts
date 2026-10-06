@@ -4,6 +4,7 @@ import { LANDMARKS, type Landmark } from '../config/landmarks.ts'
 import { bindStore } from '../lib/bindStore.ts'
 import { useOS } from '../store.ts'
 import { car, hopTo, stopOf } from './car.ts'
+import { play } from './sound.ts'
 
 export type Transition = { building: BuildingId; phase: 'push' | 'boot'; short: boolean; reduced: boolean }
 
@@ -11,6 +12,11 @@ type WorldState = {
   /** Building whose doorstep the car is standing on. */
   near: BuildingId | null
   transition: Transition | null
+  /** When the car last honked (performance.now()), for the bubble and the squash. */
+  honkedAt: number
+  /** The "Beep beep!" bubble is up. */
+  honking: boolean
+  honk: () => void
   setNear: (id: BuildingId | null) => void
   /** Click/tap on a building: hop to its doorstep (if not there yet), then go inside. */
   visit: (id: BuildingId) => void
@@ -27,6 +33,16 @@ let enteredBefore = false
 const store = createStore<WorldState>()((set, get) => ({
   near: null,
   transition: null,
+  honkedAt: 0,
+  honking: false,
+
+  honk: () => {
+    if (get().transition) return
+    const at = performance.now()
+    set({ honkedAt: at, honking: true })
+    setTimeout(() => get().honkedAt === at && set({ honking: false }), 1100)
+    play('honk')
+  },
 
   setNear: (near) => {
     if (get().near !== near) set({ near })
@@ -46,6 +62,7 @@ const store = createStore<WorldState>()((set, get) => ({
     const short = enteredBefore
     const transition: Transition = { building, phase: reduced ? 'boot' : 'push', short, reduced }
     set({ transition })
+    play('enter')
     enteredBefore = true
     // The camera rig advances the push-in each frame; if frames stall (background tab), move on anyway.
     setTimeout(

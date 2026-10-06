@@ -481,7 +481,7 @@ function beamShape() {
 
 const BEAM = beamShape()
 
-export const Car = forwardRef<Group>(function Car(_, ref) {
+export const Car = forwardRef<Group, { children?: ReactNode }>(function Car({ children }, ref) {
   const beamRef = useRef<Object3D>(null)
   // The beam stays on the road while the car hops.
   useFrame(() => {
@@ -506,6 +506,7 @@ export const Car = forwardRef<Group>(function Car(_, ref) {
       <mesh ref={beamRef} position={[0, 0.06, 0]} rotation-x={-Math.PI / 2} material={SEASONAL.beam}>
         <shapeGeometry args={[BEAM]} />
       </mesh>
+      {children}
     </group>
   )
 })
