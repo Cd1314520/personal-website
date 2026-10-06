@@ -12,12 +12,13 @@ import {
   type ReactNode,
 } from 'react'
 import { BUILDINGS, type Building, type BuildingId } from '../config/buildings.ts'
+import { LANDMARKS } from '../config/landmarks.ts'
 import { SEASON_IDS, SEASONS, TIME_IDS, TIMES } from '../config/sky.ts'
 import { content, entriesIn, entryDates } from '../content/index.ts'
 import { useOS } from '../store.ts'
 import { car, hop, ISLAND_HALF, parkAt, STOPS, type Dir } from './car.ts'
 import { useSky } from './skyStore.ts'
-import { useWorld } from './worldStore.ts'
+import { openLandmark, useWorld } from './worldStore.ts'
 
 const IslandScene = lazy(() => import('./IslandScene.tsx'))
 
@@ -163,6 +164,10 @@ function Minimap({ active, ground }: { active: boolean; ground: string }) {
         {BUILDINGS.map((b) => {
           const [x, y] = map(b.position[0], b.position[1])
           return <rect key={b.id} x={x - 4} y={y - 4} width="8" height="8" fill="#C97F45" />
+        })}
+        {LANDMARKS.map((l) => {
+          const [x, y] = map(l.position[0], l.position[1])
+          return <polygon key={l.id} points={`${x},${y - 5} ${x + 4},${y + 3} ${x - 4},${y + 3}`} fill="#3A2213" />
         })}
         {STOPS.map((s, i) => {
           const [x, y] = map(s.x, s.z)
@@ -421,6 +426,19 @@ export function IslandShell({ active }: { active: boolean }) {
                   }}
                 >
                   {b.label}: {b.tagline}
+                </a>
+              </li>
+            ))}
+            {LANDMARKS.map((l) => (
+              <li key={l.id}>
+                <a
+                  href={`/projects/${l.entry}`}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    openLandmark(l.id)
+                  }}
+                >
+                  {l.label}: {l.tagline}
                 </a>
               </li>
             ))}

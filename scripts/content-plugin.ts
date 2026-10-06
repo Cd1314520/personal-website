@@ -4,6 +4,7 @@ import { existsSync, globSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { marked } from 'marked'
 import { normalizePath, type Plugin } from 'vite'
+import { LANDMARKS } from '../src/config/landmarks.ts'
 import { parseContent, type RawFiles } from '../src/content/parse.ts'
 import type { Entry, SiteContent } from '../src/content/types.ts'
 
@@ -22,6 +23,12 @@ export function loadContent(root: string): { content: SiteContent; files: string
     .filter((p) => p.cover && !existsSync(join(root, 'public', p.cover)))
     .map((p) => `projects/${p.slug}: cover ${p.cover} not found in public/`)
   if (missingCovers.length) throw new Error(missingCovers.join('\n'))
+
+  const slugs = new Set([...parsed.projects, ...parsed.experience].map((e) => e.slug))
+  const badLandmarks = LANDMARKS.filter((l) => !slugs.has(l.entry)).map(
+    (l) => `config/landmarks.ts: ${l.id} opens '${l.entry}', which is not a content entry`,
+  )
+  if (badLandmarks.length) throw new Error(badLandmarks.join('\n'))
 
   const entries: Entry[] = [
     ...parsed.projects.map(({ body, ...p }) => ({ ...p, kind: 'project' as const, html: md(body) })),

@@ -429,6 +429,46 @@ export function BuildingMesh({ b, active, children }: { b: Building; active: boo
   )
 }
 
+/** Winners' podium: 2nd place (left, in the accent color) holds a trophy. Faces the camera. */
+export function Podium({ accent, children }: { accent: string; children?: ReactNode }) {
+  const steps: [number, number, string][] = [
+    [-2.4, 1.9, accent],
+    [0, 2.6, C.wall],
+    [2.4, 1.3, C.wall],
+  ]
+  return (
+    <group rotation-y={Math.PI / 4}>
+      <Block size={[7.8, 0.4, 3.8]} m={SEASONAL.road} />
+      {steps.map(([x, h, color]) => (
+        <group key={x}>
+          <Block size={[2.4, h, 3]} at={[x, 0.4, 0]} color={color} />
+          <SnowSlab size={[2.3, 0.2, 2.9]} at={[x, 0.4 + h, 0]} />
+        </group>
+      ))}
+      {/* Place numbers as stripes on the fronts: 2 | 1 | 3. */}
+      {steps.map(([x, h], i) => {
+        const n = [2, 1, 3][i]
+        return Array.from({ length: n }, (_, k) => (
+          <Block
+            key={`${x},${k}`}
+            size={[0.18, 0.7, 0.05]}
+            at={[x + (k - (n - 1) / 2) * 0.36, 0.4 + h - 1.1, 1.52]}
+            color={C.ink}
+            cast={false}
+          />
+        ))
+      })}
+      {/* Trophy on the 2nd-place step. */}
+      <group position={[-2.4, 2.3, 0]}>
+        <Block size={[0.9, 0.25, 0.9]} color={C.ink} />
+        <Cyl r={0.12} h={0.5} at={[0, 0.25, 0]} color="#FFD166" seg={6} />
+        <Cyl r={0.25} rTop={0.6} h={0.8} at={[0, 0.75, 0]} color="#FFD166" seg={8} />
+      </group>
+      {children}
+    </group>
+  )
+}
+
 /** Headlight beam on the road ahead of the car (a trapezoid decal, faded in at night). */
 function beamShape() {
   const s = new Shape()

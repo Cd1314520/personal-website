@@ -3,13 +3,15 @@ import { Html, PerformanceMonitor } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Vector3, type Group, type Mesh } from 'three'
-import { BUILDINGS } from '../config/buildings.ts'
+import { BUILDINGS, type BuildingId } from '../config/buildings.ts'
+import { LANDMARKS } from '../config/landmarks.ts'
 import { content } from '../content/index.ts'
 import { car, currentBuilding, hopTo, RADIUS, setReducedMotion, stepCar, STOPS } from './car.ts'
 import { Atmosphere, NightSky, Weather } from './AtmosphereFx.tsx'
-import { BuildingMesh, Car, Decor, Ground, Lamps, Snowfall, Trees } from './models.tsx'
+import { BuildingMesh, Car, Decor, Ground, Lamps, Podium, Snowfall, Trees } from './models.tsx'
+import { occluder, setOpacity } from './occlusion.ts'
 import { C, mat, MODEL_HEIGHT } from './palette.ts'
-import { PUSH_FULL_S, PUSH_SHORT_S, useWorld } from './worldStore.ts'
+import { openLandmark, PUSH_FULL_S, PUSH_SHORT_S, useWorld } from './worldStore.ts'
 
 // Camera offset from the car. Narrow screens pull back so all buildings still fit across.
 const FOLLOW = new Vector3(40, 46, 40)
@@ -125,10 +127,30 @@ function Buildings() {
       new Set(content.entries.filter((e) => e.kind === 'project' && e.status === 'active').flatMap((e) => e.buildings)),
     [],
   )
+  // A building between the camera and the car fades to see-through (and back).
+  const groups = useRef(new Map<BuildingId, Group>())
+  const opacity = useRef(new Map<BuildingId, number>())
+  const reduced = useMemo(() => reducedMotion(), [])
+  useFrame((state, dt) => {
+    const cam = state.camera.position
+    const hide = useWorld.getState().transition ? null : occluder(car.x, car.y + 1, car.z, cam.x, cam.y, cam.z)
+    for (const b of BUILDINGS) {
+      const cur = opacity.current.get(b.id) ?? 1
+      const target = hide === b.id ? 0.3 : 1
+      if (cur === 1 && target === 1) continue
+      const step = reduced ? 1 : dt * 3
+      const next = Math.abs(target - cur) <= step ? target : cur + Math.sign(target - cur) * step
+      opacity.current.set(b.id, next)
+      const g = groups.current.get(b.id)
+      if (g) setOpacity(g, next)
+    }
+  })
+
   return BUILDINGS.map((b) => (
     // Click a building (or its name tag) to hop to its door and go inside.
     <group
       key={b.id}
+      ref={(g) => void (g ? groups.current.set(b.id, g) : groups.current.delete(b.id))}
       onClick={(e) => {
         e.stopPropagation()
         visit(b.id)
@@ -143,6 +165,29 @@ function Buildings() {
           </span>
         </Html>
       </BuildingMesh>
+    </group>
+  ))
+}
+
+/** Landmarks (the hackathon podium): click to open their entry in ChrisOS. */
+function Landmarks() {
+  return LANDMARKS.map((l) => (
+    <group
+      key={l.id}
+      position={[l.position[0], 0, l.position[1]]}
+      onClick={(e) => {
+        e.stopPropagation()
+        openLandmark(l.id)
+      }}
+      onPointerOver={pointer(true)}
+      onPointerOut={pointer(false)}
+    >
+      <Podium accent={l.color} />
+      <Html position={[0, 5, 0]} center zIndexRange={[1, 0]}>
+        <span className="bld-label" onClick={() => openLandmark(l.id)}>
+          {l.label}
+        </span>
+      </Html>
     </group>
   ))
 }
@@ -188,6 +233,7 @@ export default function IslandScene({ active, onReady }: { active: boolean; onRe
       <Weather budget={particles} />
       <Pads />
       <Buildings />
+      <Landmarks />
       <CarController />
       <CameraRig />
     </Canvas>

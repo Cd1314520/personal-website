@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla'
 import type { BuildingId } from '../config/buildings.ts'
+import { LANDMARKS, type Landmark } from '../config/landmarks.ts'
 import { bindStore } from '../lib/bindStore.ts'
 import { useOS } from '../store.ts'
 import { car, hopTo, stopOf } from './car.ts'
@@ -67,3 +68,10 @@ const store = createStore<WorldState>()((set, get) => ({
 }))
 
 export const useWorld = bindStore(store)
+
+/** Landmarks open their content entry straight away (no building to fly into). */
+export function openLandmark(id: Landmark['id']) {
+  if (store.getState().transition) return
+  const l = LANDMARKS.find((x) => x.id === id)!
+  useOS.getState().enterOS([`entry:${l.entry}`])
+}

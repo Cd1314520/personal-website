@@ -1,6 +1,7 @@
 // Where the small things go: trees, street lamps, grass and flowers. All generated from the building
 // list and hop spots, so moving or adding a building never needs hand-placed decor.
 import { BUILDINGS } from '../config/buildings.ts'
+import { LANDMARKS } from '../config/landmarks.ts'
 import { ISLAND_HALF, RADIUS, STOPS } from './car.ts'
 
 type XZ = [number, number]
@@ -20,7 +21,7 @@ export const TREES: [number, number, number][] = [
   [-29, 22, 0.8],
   [29, 8, 1],
   [-5, -16, 0.8],
-  [16, -5, 0.9],
+  [30, -14, 0.9],
   [-27, -6, 0.8],
   [16, 5, 0.7],
 ]
@@ -35,6 +36,7 @@ const buildingClearance = (x: number, z: number) =>
       Math.hypot(x - b.position[0], z - b.position[1]) - RADIUS[b.model],
       Math.hypot(x - b.position[0] - 6, z - b.position[1]) - 4.5,
     ]),
+    ...LANDMARKS.map((l) => Math.hypot(x - l.position[0], z - l.position[1]) - l.radius),
   )
 
 /** Distance from a point to the nearest straight line the car can hop along (between any two spots). */
