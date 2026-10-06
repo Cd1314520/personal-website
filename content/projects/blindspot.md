@@ -8,6 +8,8 @@ date: 2026-09
 team: true
 role: Came up with the idea, built part of the backend, deployed the website and gave the pitch.
 tags: [YOLOv8, Python, Computer vision, Open data]
+links:
+  demo: https://blind-spot.app
 featured: true
 ---
 

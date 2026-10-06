@@ -4,6 +4,8 @@ slug: knowledge-system
 summary: Captures every coding session into an Obsidian knowledge base and runs scheduled agents for the repetitive parts of my week.
 buildings: [ai]
 status: done
+date: 2026-06
+role: Solo
 tags: [Claude Code, Obsidian, Scheduled agents, Python, Markdown]
 cover: /media/knowledge-system/cover.png
 ---

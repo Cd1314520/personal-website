@@ -4,6 +4,8 @@ slug: clawd-mochi
 summary: An ESP32-C3 desk display that shows a coding agent's live state (done, failed, waiting for approval).
 buildings: [hardware, ai]
 status: done
+date: 2026-07
+role: Solo
 tags: [ESP32-C3, SPI display, WiFi, HTTP API, Python]
 ---
 

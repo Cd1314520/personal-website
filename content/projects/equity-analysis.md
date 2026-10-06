@@ -4,6 +4,8 @@ slug: equity-analysis
 summary: A multi-provider LLM pipeline that researches stocks and proposes trades on a paper account, guarded by risk gates.
 buildings: [ai]
 status: active
+date: 2026-06
+role: Solo
 tags: [Python, LLM agents, OpenRouter, DeepSeek, Llama, Risk gating, Paper trading]
 cover: /media/equity-analysis/cover.png
 ---

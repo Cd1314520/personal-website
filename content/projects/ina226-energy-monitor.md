@@ -5,6 +5,7 @@ summary: My first custom PCB. Measures voltage, current and power over I²C to i
 buildings: [hardware]
 status: done
 date: 2026-08
+role: Solo
 tags: [KiCad, PCB design, INA226, I²C, Power monitoring]
 cover: /media/ina226-energy-monitor/cover.png
 ---
