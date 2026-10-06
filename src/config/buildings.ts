@@ -38,7 +38,7 @@ export const BUILDINGS = [
     label: 'Career Office',
     tagline: 'Experience, certifications and résumés.',
     color: '#FFF4C2',
-    position: [-28, 8],
+    position: [27, -8],
     model: 'hall',
   },
 ] as const

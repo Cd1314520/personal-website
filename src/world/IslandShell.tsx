@@ -14,7 +14,7 @@ import {
 import { BUILDINGS, type Building, type BuildingId } from '../config/buildings.ts'
 import { content, entriesIn, entryDates } from '../content/index.ts'
 import { useOS } from '../store.ts'
-import { car, ISLAND_HALF, keys, parkAt } from './car.ts'
+import { car, ISLAND_HALF, keys, parkAt, press, type Dir } from './car.ts'
 import { useWorld } from './worldStore.ts'
 
 const IslandScene = lazy(() => import('./IslandScene.tsx'))
@@ -42,7 +42,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-const KEYMAP: Record<string, keyof typeof keys> = {
+const KEYMAP: Record<string, Dir> = {
   KeyW: 'up',
   ArrowUp: 'up',
   KeyS: 'down',
@@ -74,8 +74,10 @@ function useIslandKeys(active: boolean) {
       }
       const k = KEYMAP[e.code]
       if (k) {
-        keys[k] = true
         e.preventDefault()
+        if (e.repeat) return
+        keys[k] = true
+        press(k)
       } else if (e.code === 'KeyE' || (e.key === 'Enter' && !isControl(e.target))) {
         if (w.near) w.enter(w.near)
       } else if (e.code === 'KeyT') w.setTour(true)
@@ -84,7 +86,7 @@ function useIslandKeys(active: boolean) {
       const k = KEYMAP[e.code]
       if (k) keys[k] = false
     }
-    const release = () => Object.keys(keys).forEach((k) => (keys[k as keyof typeof keys] = false))
+    const release = () => (Object.keys(keys) as Dir[]).forEach((k) => (keys[k] = false))
     window.addEventListener('keydown', onDown)
     window.addEventListener('keyup', onUp)
     window.addEventListener('blur', release)
@@ -318,7 +320,7 @@ export function IslandShell({ active }: { active: boolean }) {
                 <kbd>D</kbd>
               </div>
               <p>
-                Drive to a building
+                Hop to a building
                 <br />E · enter · T · tour mode
               </p>
             </div>

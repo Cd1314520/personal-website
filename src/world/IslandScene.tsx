@@ -5,13 +5,13 @@ import { useMemo, useRef, useState } from 'react'
 import { Vector3, type Group } from 'three'
 import { BUILDINGS } from '../config/buildings.ts'
 import { content } from '../content/index.ts'
-import { car, nearestBuilding, RADIUS, stepCar } from './car.ts'
+import { car, isHopping, nearestBuilding, RADIUS, stepCar } from './car.ts'
 import { BuildingMesh, Car, Ground, Trees } from './models.tsx'
 import { C, MODEL_HEIGHT } from './palette.ts'
 import { PUSH_FULL_S, PUSH_SHORT_S, useWorld } from './worldStore.ts'
 
-const FOLLOW = new Vector3(27, 31, 27)
-const TOUR = new Vector3(20, 21, 20)
+const FOLLOW = new Vector3(36, 41, 36)
+const TOUR = new Vector3(27, 29, 27)
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
@@ -61,10 +61,9 @@ function CarController() {
   useFrame((_, dt) => {
     const w = useWorld.getState()
     if (!w.tour && !w.transition) stepCar(Math.min(dt, 0.05))
-    else car.speed = 0
-    ref.current?.position.set(car.x, 0, car.z)
+    ref.current?.position.set(car.x, car.y, car.z)
     if (ref.current) ref.current.rotation.y = car.heading
-    w.setNear(w.tour || w.transition ? null : (nearestBuilding()?.id ?? null))
+    if (!isHopping()) w.setNear(w.tour || w.transition ? null : (nearestBuilding()?.id ?? null))
   })
   return <Car ref={ref} />
 }
