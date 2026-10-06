@@ -9,6 +9,7 @@ team: true
 role: Came up with the idea, built part of the backend, deployed the website and gave the pitch.
 tags: [YOLOv8, Python, Computer vision, Open data]
 links:
+  github: https://github.com/atatti-240/houston-traffic-app
   demo: https://blind-spot.app
 cover: /media/blindspot/cover.png
 coverAlt: "BlindSpot title card: 'See what your map can't', over a dark map of Houston traffic"

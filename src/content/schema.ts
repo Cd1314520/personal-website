@@ -59,6 +59,7 @@ export const profileSchema = z
     headline: z.string(),
     email: z.email(),
     location: z.string(),
+    photo: z.string().startsWith('/media/').optional(),
     links,
     education: z.array(
       z

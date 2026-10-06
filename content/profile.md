@@ -4,6 +4,7 @@ preferredName: Chris
 headline: Electrical Engineering student at the University of Houston
 email: dongqizan@gmail.com
 location: Houston, TX
+photo: /media/profile/portrait.webp
 links:
   github: https://github.com/cd1314520
   linkedin: https://www.linkedin.com/in/chrisdong0425/

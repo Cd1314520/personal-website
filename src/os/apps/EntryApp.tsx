@@ -2,7 +2,11 @@ import { entryBySlug, entryDates } from '../../content/index.ts'
 import { ExternalIcon, GitHubIcon } from '../icons.tsx'
 import { StatusBadge } from './StatusBadge.tsx'
 
-const LINK_LABELS: Record<string, string> = { github: 'View on GitHub', demo: 'Open live site' }
+const LINK_LABELS: Record<string, string> = {
+  github: 'View on GitHub',
+  demo: 'Open live site',
+  video: 'Watch the video',
+}
 
 export function EntryApp({ slug }: { slug: string }) {
   const e = entryBySlug.get(slug)!

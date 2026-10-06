@@ -5,7 +5,18 @@ export function AboutApp() {
   const { profile, now, certifications } = content
   return (
     <div className="about">
-      <div className="prose about-intro" dangerouslySetInnerHTML={{ __html: profile.html }} />
+      <div className="about-head">
+        {profile.photo && (
+          <img
+            className="about-photo"
+            src={profile.photo}
+            alt={`Portrait of ${profile.preferredName}`}
+            width={140}
+            height={175}
+          />
+        )}
+        <div className="prose about-intro" dangerouslySetInnerHTML={{ __html: profile.html }} />
+      </div>
       <section>
         <h3>Right now</h3>
         <div className="prose" dangerouslySetInnerHTML={{ __html: now.html }} />

@@ -780,7 +780,25 @@ a {
   min-height: 100%;
 }
 
+.about-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.about-photo {
+  flex: none;
+  width: 140px;
+  height: 175px;
+  object-fit: cover;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
 .about-intro {
+  flex: 1 1 260px;
   font-size: 17px;
 }
 

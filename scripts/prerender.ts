@@ -34,6 +34,7 @@ const personJsonLd = JSON.stringify({
   email: `mailto:${profile.email}`,
   url: SITE_URL,
   jobTitle: profile.headline,
+  ...(profile.photo ? { image: SITE_URL + profile.photo } : {}),
   alumniOf: profile.education.map((e) => ({ '@type': 'CollegeOrUniversity', name: e.school })),
   sameAs: Object.values(profile.links),
 }).replace(/</g, '\\u003c')
