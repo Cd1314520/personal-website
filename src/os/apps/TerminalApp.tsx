@@ -34,6 +34,7 @@ export function TerminalApp() {
     if (effect && 'clear' in effect) return setBlocks([])
     setBlocks((b) => [...b, { id: nextId.current++, input, lines }])
     if (effect && 'open' in effect) useOS.getState().open(effect.open)
+    if (effect && 'island' in effect) useOS.getState().toIsland()
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {

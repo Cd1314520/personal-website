@@ -6,7 +6,7 @@ import type { WinId } from '../routes.ts'
 export type Tone = 'prompt' | 'hl' | 'muted' | 'err'
 export type Segment = { text: string; tone?: Tone }
 export type Line = Segment[]
-export type Effect = { open: WinId } | { clear: true }
+export type Effect = { open: WinId } | { clear: true } | { island: true }
 export type Result = { lines: Line[]; effect?: Effect }
 
 const say = (text: string, tone?: Tone): Line => [{ text, tone }]
@@ -111,7 +111,7 @@ export function run(input: string): Result {
     case 'clear':
       return { lines: [], effect: { clear: true } }
     case 'exit':
-      return { lines: [say('The island is still under construction. ChrisOS is home for now.', 'muted')] }
+      return { lines: [say('heading back outside…', 'muted')], effect: { island: true } }
     case 'sudo':
       return { lines: [say('Permission denied. Nice try.', 'err')] }
     default:

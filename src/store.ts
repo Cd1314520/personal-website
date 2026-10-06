@@ -1,13 +1,21 @@
-import { useSyncExternalStore } from 'react'
 import { createStore } from 'zustand/vanilla'
-import { windowsForPath, type WinId } from './routes.ts'
+import type { BuildingId } from './config/buildings.ts'
+import { bindStore } from './lib/bindStore.ts'
+import { isIslandPath, routeFor, windowsForPath, type WinId } from './routes.ts'
 
 export type Win = { id: WinId; x: number; y: number; z: number }
+export type Scene = 'island' | 'os'
 
 type OSState = {
+  /** The 3D island (outside) or the ChrisOS desktop (inside). */
+  scene: Scene
+  /** False once WebGL fails or is missing; the island is then skipped for good. */
+  islandAvailable: boolean
+  /** Building last entered, so leaving ChrisOS puts the car back in front of it. */
+  lastBuilding: BuildingId | null
   windows: Win[]
   zTop: number
-  /** How the URL sync should record the next top-window change. */
+  /** How the URL sync should record the next change. */
   nav: 'push' | 'replace'
   /** Window that should receive keyboard focus on its next render. */
   focusRequest: WinId | null
@@ -16,6 +24,9 @@ type OSState = {
   focus: (id: WinId) => void
   move: (id: WinId, x: number, y: number) => void
   showPath: (path: string) => void
+  enterOS: (ids: WinId[], building?: BuildingId) => void
+  toIsland: () => void
+  disableIsland: () => void
 }
 
 // Cascade so a new window never fully hides the one behind it.
@@ -27,14 +38,24 @@ const HOME_LAYOUT = [
   { x: 800, y: 72 },
 ]
 
-export function initialWindows(path: string): Pick<OSState, 'windows' | 'zTop'> {
-  const ids = windowsForPath(path)
+function layout(ids: WinId[]): Pick<OSState, 'windows' | 'zTop'> {
   const pos = (i: number) => (ids[0] === 'terminal' ? HOME_LAYOUT[i] : slot(i))
   return { windows: ids.map((id, i) => ({ id, ...pos(i), z: i + 1 })), zTop: ids.length }
 }
 
+export function initialState(path: string): Pick<OSState, 'scene' | 'windows' | 'zTop'> {
+  return { scene: isIslandPath(path) ? 'island' : 'os', ...layout(windowsForPath(path)) }
+}
+
 export const topWindow = (windows: Win[]) =>
   windows.reduce<Win | undefined>((top, w) => (!top || w.z > top.z ? w : top), undefined)
+
+/** The URL that represents the current state. */
+export function currentPath(s: Pick<OSState, 'scene' | 'windows'>): string {
+  if (s.scene === 'island') return '/'
+  const top = topWindow(s.windows)
+  return top ? routeFor(top.id) : '/os'
+}
 
 function withOpened({ windows, zTop }: Pick<OSState, 'windows' | 'zTop'>, id: WinId) {
   const z = zTop + 1
@@ -48,7 +69,9 @@ function withOpened({ windows, zTop }: Pick<OSState, 'windows' | 'zTop'>, id: Wi
 }
 
 const store = createStore<OSState>()((set, get) => ({
-  ...initialWindows(typeof window === 'undefined' ? '/' : window.location.pathname),
+  ...initialState(typeof window === 'undefined' ? '/' : window.location.pathname),
+  islandAvailable: true,
+  lastBuilding: null,
   nav: 'replace',
   focusRequest: null,
 
@@ -63,19 +86,25 @@ const store = createStore<OSState>()((set, get) => ({
     set({ windows: windows.map((w) => (w.id === id ? { ...w, z: zTop + 1 } : w)), zTop: zTop + 1, nav: 'replace' })
   },
   move: (id, x, y) => set({ windows: get().windows.map((w) => (w.id === id ? { ...w, x, y } : w)) }),
-  // Back/forward: bring the path's windows to the front in one update, without pushing history.
+  // Back/forward: switch scene and bring the path's windows to the front, without pushing history.
   showPath: (path) => {
+    if (isIslandPath(path) && get().islandAvailable) return set({ scene: 'island', nav: 'replace' })
     const ids = windowsForPath(path)
     const next = ids.reduce<Pick<OSState, 'windows' | 'zTop'>>(withOpened, get())
-    set({ ...next, nav: 'replace', focusRequest: ids.at(-1) ?? null })
+    set({ ...next, scene: 'os', nav: 'replace', focusRequest: ids.at(-1) ?? null })
   },
+  enterOS: (ids, building) =>
+    set({
+      ...layout(ids.length ? ids : windowsForPath('/os')),
+      scene: 'os',
+      lastBuilding: building ?? get().lastBuilding,
+      nav: 'push',
+      focusRequest: ids.at(-1) ?? null,
+    }),
+  toIsland: () => {
+    if (get().islandAvailable) set({ scene: 'island', nav: 'push', focusRequest: null })
+  },
+  disableIsland: () => set({ islandAvailable: false, scene: 'os', nav: 'replace' }),
 }))
 
-/**
- * React binding for the store. Unlike zustand's `create`, the server snapshot is the *current* state,
- * so each prerendered route renders its own windows (and hydration sees the same initial state).
- */
-export const useOS = Object.assign(<T>(selector: (s: OSState) => T): T => {
-  const get = () => selector(store.getState())
-  return useSyncExternalStore(store.subscribe, get, get)
-}, store)
+export const useOS = bindStore(store)

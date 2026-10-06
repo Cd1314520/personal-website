@@ -15,6 +15,9 @@ export function routeFor(id: WinId): string {
 
 const normalize = (path: string) => path.replace(/\/+$/, '') || '/'
 
+/** `/` is the 3D island; every other route is ChrisOS. */
+export const isIslandPath = (path: string) => normalize(path) === '/'
+
 /** Windows to open (back to front) for a URL. Unknown URLs fall back to the default desktop. */
 export function windowsForPath(rawPath: string): WinId[] {
   const path = normalize(rawPath)

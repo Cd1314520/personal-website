@@ -1,7 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, type MouseEvent, type ReactNode } from 'react'
 import type { FolderId } from '../config/buildings.ts'
 import { content, entryBySlug, folderById, FOLDERS } from '../content/index.ts'
-import { metaFor, routeFor, type WinId } from '../routes.ts'
+import type { WinId } from '../routes.ts'
 import { topWindow, useOS, type Win } from '../store.ts'
 import { AboutApp } from './apps/AboutApp.tsx'
 import { ContactApp } from './apps/ContactApp.tsx'
@@ -35,40 +35,17 @@ function windowFor(id: WinId): { title: string; width: number; variant?: 'dark';
   }
 }
 
-/** Keeps the address bar and <title> in sync with the front window, and handles back/forward. */
-function useUrlSync() {
-  useEffect(() => {
-    document.title = metaFor(window.location.pathname).title
-    const unsubscribe = useOS.subscribe((s, prev) => {
-      const top = topWindow(s.windows)
-      if (top?.id === topWindow(prev.windows)?.id) return
-      const path = top ? routeFor(top.id) : '/os'
-      if (path === window.location.pathname) return
-      if (s.nav === 'push') window.history.pushState(null, '', path)
-      else window.history.replaceState(null, '', path)
-      document.title = metaFor(path).title
-    })
-    const onPop = () => {
-      useOS.getState().showPath(window.location.pathname)
-      document.title = metaFor(window.location.pathname).title
-    }
-    window.addEventListener('popstate', onPop)
-    return () => {
-      unsubscribe()
-      window.removeEventListener('popstate', onPop)
-    }
-  }, [])
-}
-
-/** Esc closes the front window, unless it would throw away text being typed. */
+/** Esc closes the front window (or, with none open, goes back to the island), unless it would throw away typed text. */
 function useEscapeToClose() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       const t = e.target
       if ((t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement) && t.value) return
-      const top = topWindow(useOS.getState().windows)
-      if (top) useOS.getState().close(top.id)
+      const os = useOS.getState()
+      const top = topWindow(os.windows)
+      if (top) os.close(top.id)
+      else os.toIsland()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
@@ -107,11 +84,16 @@ const DESKTOP_ICONS: { to: WinId; label: string; icon: ReactNode }[] = [
 ]
 
 export function ChrisOS() {
-  useUrlSync()
   useEscapeToClose()
   const windows = useOS((s) => s.windows)
   const top = topWindow(windows)
+  const islandAvailable = useOS((s) => s.islandAvailable)
   const { profile } = content
+  const toIsland = (e: MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    useOS.getState().toIsland()
+  }
 
   return (
     <div className="os">
@@ -130,6 +112,11 @@ export function ChrisOS() {
         <OSLink to="resume" className="menubar-resume">
           Résumé
         </OSLink>
+        {islandAvailable && (
+          <a href="/" className="menubar-island" onClick={toIsland}>
+            ← Back to island
+          </a>
+        )}
       </header>
 
       <main className="desktop">
