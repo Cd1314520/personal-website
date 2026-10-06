@@ -10,6 +10,8 @@ role: Came up with the idea, built part of the backend, deployed the website and
 tags: [YOLOv8, Python, Computer vision, Open data]
 links:
   demo: https://blind-spot.app
+cover: /media/blindspot/cover.png
+coverAlt: "BlindSpot title card: 'See what your map can't', over a dark map of Houston traffic"
 featured: true
 ---
 

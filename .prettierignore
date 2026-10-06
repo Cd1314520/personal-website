@@ -1,12 +1,6 @@
 dist
+dist-server
 node_modules
 .venv
 package-lock.json
-# old Flask site, removed in Phase 1
-api/index.py
-index.py
-templates
-static
-statics
 README.md
-vercel.json

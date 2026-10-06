@@ -20,6 +20,7 @@ export const projectSchema = z
     role: z.string().optional(),
     tags: z.array(z.string()).default([]),
     cover: z.string().startsWith('/media/').optional(),
+    coverAlt: z.string().optional(),
     links,
     featured: z.boolean().default(false),
   })

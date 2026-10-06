@@ -1,4 +1,4 @@
-// Pure parsing/validation shared by the app (Vite) and scripts/check-content.ts (Node).
+// Pure parsing/validation. Runs in Node only (Vite content plugin, check-content script).
 import { parse as parseYaml } from 'yaml'
 import type { z } from 'zod'
 import {
