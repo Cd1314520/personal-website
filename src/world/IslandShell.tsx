@@ -12,9 +12,11 @@ import {
   type ReactNode,
 } from 'react'
 import { BUILDINGS, type Building, type BuildingId } from '../config/buildings.ts'
+import { SEASON_IDS, SEASONS, TIME_IDS, TIMES } from '../config/sky.ts'
 import { content, entriesIn, entryDates } from '../content/index.ts'
 import { useOS } from '../store.ts'
 import { car, hop, ISLAND_HALF, parkAt, STOPS, type Dir } from './car.ts'
+import { useSky } from './skyStore.ts'
 import { useWorld } from './worldStore.ts'
 
 const IslandScene = lazy(() => import('./IslandScene.tsx'))
@@ -60,6 +62,8 @@ function useIslandKeys(active: boolean) {
       t instanceof HTMLElement && !!t.closest('button, a, input, textarea, select')
     const onDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return
+      // Arrow keys inside a form control (e.g. the season radios) belong to that control.
+      if (e.target instanceof HTMLElement && e.target.closest('input, textarea, select')) return
       const w = useWorld.getState()
       if (w.transition) {
         if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') w.finish()
@@ -115,7 +119,7 @@ const S = 44 / (ISLAND_HALF * Math.SQRT2)
 const map = (x: number, z: number) => [50 + (x - z) * S, 50 + (x + z) * S] as const
 
 /** Car dot is updated outside React, every frame. */
-function Minimap({ active }: { active: boolean }) {
+function Minimap({ active, ground }: { active: boolean; ground: string }) {
   const dot = useRef<SVGCircleElement>(null)
   useEffect(() => {
     if (!active) return
@@ -136,7 +140,7 @@ function Minimap({ active }: { active: boolean }) {
       <svg viewBox="0 0 100 100" width="104" height="104">
         <polygon
           points={[corner(-H, -H), corner(H, -H), corner(H, H), corner(-H, H)].join(' ')}
-          fill="#F8D2A6"
+          fill={ground}
           stroke="#C97F45"
           strokeWidth="2"
         />
@@ -178,6 +182,109 @@ function Minimap({ active }: { active: boolean }) {
   )
 }
 
+/** HUD button + popover: season and time of day, each automatic or picked (remembered). */
+function SkyControl() {
+  const { pick, auto, sky, setPick } = useSky((s) => s)
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    window.addEventListener('pointerdown', onDown)
+    return () => window.removeEventListener('pointerdown', onDown)
+  }, [open])
+
+  const night = sky?.time === 'night'
+  const isAuto = pick.season === 'auto' && pick.time === 'auto'
+  return (
+    <div
+      className="sky-ctl"
+      ref={root}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation()
+          setOpen(false)
+          button.current?.focus()
+        }
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="sky-btn"
+        aria-expanded={open}
+        aria-controls="sky-panel"
+        onClick={() => setOpen((o) => !o)}
+      >
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          {night ? (
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+          ) : (
+            <>
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+            </>
+          )}
+        </svg>
+        <span className="sr-only">Season and time: </span>
+        {sky ? `${SEASONS[sky.season].label} · ${TIMES[sky.time].label}` : 'Season'}
+        {sky && isAuto && <span className="sky-badge"> Auto</span>}
+      </button>
+      {open && (
+        <div id="sky-panel" className="hud-card sky-panel">
+          <fieldset>
+            <legend>Season</legend>
+            <div className="sky-chips">
+              {(['auto', ...SEASON_IDS] as const).map((id) => (
+                <label key={id} className="sky-chip">
+                  <input
+                    type="radio"
+                    name="sky-season"
+                    checked={pick.season === id}
+                    onChange={() => setPick({ season: id })}
+                  />
+                  <span>{id === 'auto' ? `Auto (${auto ? SEASONS[auto.season].label : '…'})` : SEASONS[id].label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Time</legend>
+            <div className="sky-chips">
+              {(['auto', ...TIME_IDS] as const).map((id) => (
+                <label key={id} className="sky-chip">
+                  <input
+                    type="radio"
+                    name="sky-time"
+                    checked={pick.time === id}
+                    onChange={() => setPick({ time: id })}
+                  />
+                  <span>{id === 'auto' ? `Auto (${auto ? TIMES[auto.time].label : '…'})` : TIMES[id].label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p className="sky-note">Auto follows your date and local time. Your pick is remembered on this device.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function BootScreen() {
   const t = useWorld((s) => s.transition)
   const finish = useWorld((s) => s.finish)
@@ -212,6 +319,7 @@ export function IslandShell({ active }: { active: boolean }) {
   const [ready, setReady] = useState(false)
   const near = useWorld((s) => s.near)
   const lastBuilding = useOS((s) => s.lastBuilding)
+  const sky = useSky((s) => s.sky)
   const { profile } = content
   useIslandKeys(active)
 
@@ -220,6 +328,13 @@ export function IslandShell({ active }: { active: boolean }) {
     // Client-only mount: the server can't know about WebGL, so the scene appears after hydration.
     // oxlint-disable-next-line react/set-state-in-effect
     setMounted(true)
+  }, [])
+
+  // Season and time: read the saved pick and the clock, then re-check every minute.
+  useEffect(() => {
+    useSky.getState().init()
+    const id = setInterval(() => useSky.getState().tick(), 60_000)
+    return () => clearInterval(id)
   }, [])
 
   // Coming back out of ChrisOS: park in front of the building we left.
@@ -236,7 +351,17 @@ export function IslandShell({ active }: { active: boolean }) {
   const focused = BUILDINGS.find((b) => b.id === near)
 
   return (
-    <div className="island" hidden={!active}>
+    <div
+      className={`island${sky?.time === 'night' ? ' is-night' : ''}`}
+      hidden={!active}
+      style={
+        sky
+          ? ({
+              '--sky-now': sky.time === 'night' ? SEASONS[sky.season].skyNight : SEASONS[sky.season].sky,
+            } as CSSProperties)
+          : undefined
+      }
+    >
       <header className="hud-top">
         <div className="hud-card hud-title">
           <h1>Chris&apos;s Workshop Island</h1>
@@ -245,6 +370,7 @@ export function IslandShell({ active }: { active: boolean }) {
           </p>
         </div>
         <div className="hud-actions">
+          <SkyControl />
           <a href="/os" className="hud-skip" onClick={skip}>
             Skip to classic site →
           </a>
@@ -280,7 +406,7 @@ export function IslandShell({ active }: { active: boolean }) {
             </p>
           </div>
           {focused ? <PromptCard b={focused} /> : <p className="hud-card hud-tap">Tap a building to go inside</p>}
-          <Minimap active={active && mounted} />
+          <Minimap active={active && mounted} ground={sky ? SEASONS[sky.season].top : '#F8D2A6'} />
         </div>
 
         <nav aria-label="Buildings" className="sr-only">

@@ -11,7 +11,8 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--sky);
+  /* --sky-now = the season/time sky (set by IslandShell); --sky stays the accent color. */
+  background: var(--sky-now, var(--sky));
   color: var(--ink-warm);
   font-family: var(--display);
 }
@@ -138,6 +139,137 @@
 .island :focus-visible {
   outline: 3px solid #2d5bd8;
   outline-offset: 3px;
+}
+
+/* ---------- Season + time control ---------- */
+
+.sky-ctl {
+  position: relative;
+}
+
+.sky-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 5px 0 var(--card-shadow);
+  color: var(--ink-warm);
+  font: 600 15px var(--display);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sky-btn:hover {
+  transform: translateY(2px);
+}
+
+.sky-badge {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #f2d7bc;
+  font: 500 11px var(--label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sky-panel {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 16px 18px;
+  box-sizing: border-box;
+}
+
+.sky-panel fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sky-panel legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font: 500 12px var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-warm);
+}
+
+.sky-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sky-chip {
+  position: relative;
+  cursor: pointer;
+}
+
+/* The real radio sits invisibly over its chip, so clicks, arrows and screen readers all work. */
+.sky-chip input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sky-chip span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--ink-warm);
+  border-radius: 10px;
+  box-sizing: border-box;
+  font: 500 15px var(--display);
+}
+
+.sky-chip input:checked + span {
+  background: var(--ink-warm);
+  color: var(--card);
+}
+
+.sky-chip input:focus-visible + span {
+  outline: 3px solid #2d5bd8;
+  outline-offset: 2px;
+}
+
+.sky-note {
+  margin: 0;
+  font: 12px/1.5 var(--label);
+  color: var(--muted-warm);
+}
+
+/* At night the cards stay cream; dark pieces get a light ring so they don't sink into the sky. */
+.is-night .island-loading {
+  color: var(--card);
+}
+
+.is-night .bld-label {
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+.is-night .hud-dark {
+  box-shadow:
+    0 6px 0 var(--ink-deep),
+    0 0 0 2px var(--card);
+}
+
+.is-night .hud-skip {
+  box-shadow:
+    0 5px 0 var(--ink-deep),
+    0 0 0 2px var(--card);
 }
 
 .hud-keys {
@@ -375,7 +507,13 @@
   .hud-prompt {
     flex: 1 1 100%;
   }
-  .hud-skip {
+  /* The control sits at the left edge here, so open the panel rightward. */
+  .sky-panel {
+    right: auto;
+    left: 0;
+  }
+  .hud-skip,
+  .sky-btn {
     min-height: 44px;
     padding: 0 14px;
     font-size: 14px;

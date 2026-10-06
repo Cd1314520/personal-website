@@ -6,7 +6,8 @@ import { Vector3, type Group, type Mesh } from 'three'
 import { BUILDINGS } from '../config/buildings.ts'
 import { content } from '../content/index.ts'
 import { car, currentBuilding, hopTo, RADIUS, setReducedMotion, stepCar, STOPS } from './car.ts'
-import { BuildingMesh, Car, Ground, Trees } from './models.tsx'
+import { Atmosphere, NightSky, Weather } from './AtmosphereFx.tsx'
+import { BuildingMesh, Car, Decor, Ground, Lamps, Snowfall, Trees } from './models.tsx'
 import { C, mat, MODEL_HEIGHT } from './palette.ts'
 import { PUSH_FULL_S, PUSH_SHORT_S, useWorld } from './worldStore.ts'
 
@@ -146,8 +147,15 @@ function Buildings() {
   ))
 }
 
+// Weather particles per device: fewer on phones and when the GPU struggles, none with reduced motion.
+const PARTICLES = { high: 240, low: 90 }
+
 export default function IslandScene({ active, onReady }: { active: boolean; onReady: () => void }) {
   const [dpr, setDpr] = useState(1.5)
+  const [particles, setParticles] = useState(() =>
+    reducedMotion() ? 0 : window.matchMedia('(pointer: coarse)').matches ? PARTICLES.low : PARTICLES.high,
+  )
+  const lessParticles = () => setParticles((n) => Math.min(n, PARTICLES.low))
   return (
     <Canvas
       className="island-gl"
@@ -163,22 +171,21 @@ export default function IslandScene({ active, onReady }: { active: boolean; onRe
         requestAnimationFrame(onReady)
       }}
     >
-      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(2)} />
-      <color attach="background" args={[C.sky]} />
-      <hemisphereLight args={['#FFF3E2', '#C97F45', 1.6]} />
-      <directionalLight
-        position={[-18, 40, 26]}
-        intensity={2.4}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-45}
-        shadow-camera-right={45}
-        shadow-camera-top={45}
-        shadow-camera-bottom={-45}
-        shadow-bias={-0.0005}
+      <PerformanceMonitor
+        onDecline={() => {
+          setDpr(1)
+          lessParticles()
+        }}
+        onIncline={() => setDpr(2)}
       />
+      <Atmosphere />
+      <NightSky />
       <Ground />
+      <Decor />
       <Trees />
+      <Lamps />
+      <Snowfall />
+      <Weather budget={particles} />
       <Pads />
       <Buildings />
       <CarController />
