@@ -1,14 +1,12 @@
 // Mini shell for the Terminal window. Pure: input in, output lines and an optional effect out.
 import type { FolderId } from '../config/buildings.ts'
-import { RESUME_VERSIONS } from '../config/resume.ts'
 import { content, entriesIn, entryBySlug, folderById, FOLDERS } from '../content/index.ts'
 import type { WinId } from '../routes.ts'
-import type { ResumeVersion } from '../store.ts'
 
 export type Tone = 'prompt' | 'hl' | 'muted' | 'err'
 export type Segment = { text: string; tone?: Tone }
 export type Line = Segment[]
-export type Effect = { open: WinId } | { resume: ResumeVersion } | { clear: true }
+export type Effect = { open: WinId } | { clear: true }
 export type Result = { lines: Line[]; effect?: Effect }
 
 const say = (text: string, tone?: Tone): Line => [{ text, tone }]
@@ -21,7 +19,7 @@ const COMMANDS: [string, string][] = [
   ['cat now.txt', 'what I am working on right now'],
   ['cat <project>', 'one-line summary of a project'],
   ['open <name>', 'open a folder, project, about, resume or contact'],
-  ['resume [robotics|ai|ee]', 'open my résumé'],
+  ['resume', 'open my résumé'],
   ['contact', 'get in touch'],
   ['clear', 'clear the screen'],
   ['exit', 'back to the island'],
@@ -43,15 +41,13 @@ export function completions(input: string): string[] {
         ? folders
         : cmd === 'cat'
           ? ['now.txt', ...slugs]
-          : cmd === 'resume'
-            ? RESUME_VERSIONS.map((v) => v.id)
-            : []
+          : []
   return pool.filter((p) => p.startsWith(arg)).map((p) => `${cmd} ${p}`)
 }
 
 function ls(arg?: string): Line[] {
   if (!arg || arg === '~' || arg === '.') {
-    return [[...FOLDERS.map((f) => ({ text: `${f.id}/  `, tone: 'hl' as const })), { text: 'now.txt  resume.pdf' }]]
+    return [[...FOLDERS.map((f) => ({ text: `${f.id}/  `, tone: 'hl' as const })), { text: 'now.txt' }]]
   }
   const id = arg.replace(/\/$/, '')
   if (id === 'projects' || id === 'experience') {
@@ -70,7 +66,6 @@ function resolveOpen(arg: string): WinId | undefined {
   if (folderById.has(id)) return `folder:${id as FolderId}`
   if (entryBySlug.has(id)) return `entry:${id}`
   if ((OPENABLE as readonly string[]).includes(id)) return id as WinId
-  if (id === 'resume.pdf') return 'resume'
   return undefined
 }
 
@@ -108,11 +103,8 @@ export function run(input: string): Result {
       if (!target) return { lines: [say(`open: ${arg || '(nothing)'}: not found. Try 'ls'.`, 'err')] }
       return { lines: [say(`opening ${arg}…`, 'muted')], effect: { open: target } }
     }
-    case 'resume': {
-      const v = RESUME_VERSIONS.find((r) => r.id === (arg || 'robotics'))
-      if (!v) return { lines: [say(`resume: pick one of ${RESUME_VERSIONS.map((r) => r.id).join(', ')}`, 'err')] }
-      return { lines: [say(`opening ${v.label} résumé…`, 'muted')], effect: { resume: v.id } }
-    }
+    case 'resume':
+      return { lines: [say('opening résumé…', 'muted')], effect: { open: 'resume' } }
     case 'contact':
     case 'email':
       return { lines: [say(profile.email, 'hl')], effect: { open: 'contact' } }

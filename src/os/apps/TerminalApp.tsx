@@ -33,13 +33,7 @@ export function TerminalApp() {
     const { lines, effect } = run(input)
     if (effect && 'clear' in effect) return setBlocks([])
     setBlocks((b) => [...b, { id: nextId.current++, input, lines }])
-    if (!effect) return
-    const os = useOS.getState()
-    if ('open' in effect) os.open(effect.open)
-    if ('resume' in effect) {
-      os.setResumeVersion(effect.resume)
-      os.open('resume')
-    }
+    if (effect && 'open' in effect) useOS.getState().open(effect.open)
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {

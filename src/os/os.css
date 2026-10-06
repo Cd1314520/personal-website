@@ -631,44 +631,6 @@ a {
 
 /* ---------- Résumé ---------- */
 
-.resume-top {
-  position: sticky;
-  top: 0;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 20px;
-  background: var(--paper);
-  border-bottom: 2px solid var(--ink);
-}
-
-.tabs {
-  display: flex;
-  border: 2px solid var(--ink);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.tab {
-  min-height: 40px;
-  padding: 0 16px;
-  border: 0;
-  background: var(--paper);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.tab + .tab {
-  border-left: 2px solid var(--ink);
-}
-
-.tab[aria-selected='true'] {
-  background: var(--hl);
-}
-
 .resume-sheet {
   padding: 20px 26px 28px;
   font-size: 14px;

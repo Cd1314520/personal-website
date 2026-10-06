@@ -88,7 +88,7 @@ const DESKTOP_ICONS: { to: WinId; label: string; icon: ReactNode }[] = [
   },
   {
     to: 'resume',
-    label: 'Résumé.pdf',
+    label: 'Résumé',
     icon: (
       <span className="file-icon file-mint">
         <DocIcon />

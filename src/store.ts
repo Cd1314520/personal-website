@@ -2,8 +2,6 @@ import { useSyncExternalStore } from 'react'
 import { createStore } from 'zustand/vanilla'
 import { windowsForPath, type WinId } from './routes.ts'
 
-export type ResumeVersion = 'robotics' | 'ai' | 'ee'
-
 export type Win = { id: WinId; x: number; y: number; z: number }
 
 type OSState = {
@@ -13,13 +11,11 @@ type OSState = {
   nav: 'push' | 'replace'
   /** Window that should receive keyboard focus on its next render. */
   focusRequest: WinId | null
-  resumeVersion: ResumeVersion
   open: (id: WinId) => void
   close: (id: WinId) => void
   focus: (id: WinId) => void
   move: (id: WinId, x: number, y: number) => void
   showPath: (path: string) => void
-  setResumeVersion: (v: ResumeVersion) => void
 }
 
 // Cascade so a new window never fully hides the one behind it.
@@ -55,7 +51,6 @@ const store = createStore<OSState>()((set, get) => ({
   ...initialWindows(typeof window === 'undefined' ? '/' : window.location.pathname),
   nav: 'replace',
   focusRequest: null,
-  resumeVersion: 'robotics',
 
   open: (id) => set({ ...withOpened(get(), id), nav: 'push', focusRequest: id }),
   close: (id) => {
@@ -74,7 +69,6 @@ const store = createStore<OSState>()((set, get) => ({
     const next = ids.reduce<Pick<OSState, 'windows' | 'zTop'>>(withOpened, get())
     set({ ...next, nav: 'replace', focusRequest: ids.at(-1) ?? null })
   },
-  setResumeVersion: (resumeVersion) => set({ resumeVersion }),
 }))
 
 /**

@@ -76,14 +76,6 @@ export const LinkedInIcon = () => (
   </Icon>
 )
 
-export const DownloadIcon = () => (
-  <Icon size={18}>
-    <path d="M12 3v12" />
-    <polyline points="7 10 12 15 17 10" />
-    <path d="M5 21h14" />
-  </Icon>
-)
-
 export const ExternalIcon = () => (
   <Icon size={18}>
     <path d="M14 4h6v6" />
