@@ -1,20 +1,18 @@
 import { createStore } from 'zustand/vanilla'
-import { BUILDINGS, type BuildingId } from '../config/buildings.ts'
+import type { BuildingId } from '../config/buildings.ts'
 import { bindStore } from '../lib/bindStore.ts'
 import { useOS } from '../store.ts'
+import { car, hopTo, stopOf } from './car.ts'
 
 export type Transition = { building: BuildingId; phase: 'push' | 'boot'; short: boolean; reduced: boolean }
 
 type WorldState = {
-  /** Building the car is close enough to enter. */
+  /** Building whose doorstep the car is standing on. */
   near: BuildingId | null
-  /** Tour mode: no driving, ‹ › moves the camera between buildings. Default on touch screens. */
-  tour: boolean
-  tourIndex: number
   transition: Transition | null
   setNear: (id: BuildingId | null) => void
-  setTour: (on: boolean) => void
-  cycleTour: (delta: number) => void
+  /** Click/tap on a building: hop to its doorstep (if not there yet), then go inside. */
+  visit: (id: BuildingId) => void
   enter: (id: BuildingId) => void
   boot: () => void
   finish: () => void
@@ -27,15 +25,19 @@ let enteredBefore = false
 
 const store = createStore<WorldState>()((set, get) => ({
   near: null,
-  tour: false,
-  tourIndex: 0,
   transition: null,
 
   setNear: (near) => {
     if (get().near !== near) set({ near })
   },
-  setTour: (tour) => set({ tour }),
-  cycleTour: (delta) => set({ tourIndex: (get().tourIndex + delta + BUILDINGS.length) % BUILDINGS.length }),
+  visit: (id) => {
+    if (get().transition) return
+    const stop = stopOf(id)
+    if (car.stop === stop && !car.hop) return get().enter(id)
+    car.enterOnLand = id
+    car.queued = null
+    hopTo(stop)
+  },
   // Camera push-in → "booting" screen → ChrisOS. Full length the first time, short after; skippable.
   enter: (building) => {
     if (get().transition) return

@@ -78,24 +78,24 @@ export function Ground() {
   )
 }
 
-// Hand-placed so trees never land on roads or buildings.
+// Hand-placed so trees never land on roads, buildings or hop spots.
 const TREES: [number, number, number][] = [
   [-26, -27, 1.1],
   [-7, -28, 0.9],
   [-28, -11, 1],
   [8, -27, 1],
   [27, -27, 1.2],
-  [-28, 6, 0.9],
+  [28, -6, 0.9],
   [26, 27, 1],
   [6, 28, 1.1],
-  [-8, 27, 0.9],
-  [-26, 28, 1],
+  [-20, 31, 0.9],
+  [-27, 26, 1],
   [-29, 22, 0.8],
-  [-27, 17, 1],
-  [-6, -9, 0.8],
-  [9, 8, 0.7],
-  [-9, 7, 0.8],
-  [7, -8, 0.9],
+  [29, 8, 1],
+  [-5, -16, 0.8],
+  [16, -5, 0.9],
+  [-27, -6, 0.8],
+  [16, 5, 0.7],
 ]
 
 export function Trees() {

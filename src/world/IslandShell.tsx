@@ -14,7 +14,7 @@ import {
 import { BUILDINGS, type Building, type BuildingId } from '../config/buildings.ts'
 import { content, entriesIn, entryDates } from '../content/index.ts'
 import { useOS } from '../store.ts'
-import { car, ISLAND_HALF, keys, parkAt, press, type Dir } from './car.ts'
+import { car, hop, ISLAND_HALF, parkAt, STOPS, type Dir } from './car.ts'
 import { useWorld } from './worldStore.ts'
 
 const IslandScene = lazy(() => import('./IslandScene.tsx'))
@@ -65,37 +65,17 @@ function useIslandKeys(active: boolean) {
         if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') w.finish()
         return
       }
-      if (w.tour) {
-        if (e.code === 'ArrowLeft' || e.code === 'KeyA') w.cycleTour(-1)
-        else if (e.code === 'ArrowRight' || e.code === 'KeyD') w.cycleTour(1)
-        else if (e.code === 'KeyE' || (e.key === 'Enter' && !isControl(e.target))) w.enter(BUILDINGS[w.tourIndex].id)
-        else if (e.code === 'KeyT') w.setTour(false)
-        return
-      }
-      const k = KEYMAP[e.code]
-      if (k) {
+      const dir = KEYMAP[e.code]
+      if (dir) {
         e.preventDefault()
-        if (e.repeat) return
-        keys[k] = true
-        press(k)
+        if (!e.repeat) hop(dir)
       } else if (e.code === 'KeyE' || (e.key === 'Enter' && !isControl(e.target))) {
+        // Keyboard way in, for people who can't click the building.
         if (w.near) w.enter(w.near)
-      } else if (e.code === 'KeyT') w.setTour(true)
+      }
     }
-    const onUp = (e: KeyboardEvent) => {
-      const k = KEYMAP[e.code]
-      if (k) keys[k] = false
-    }
-    const release = () => (Object.keys(keys) as Dir[]).forEach((k) => (keys[k] = false))
     window.addEventListener('keydown', onDown)
-    window.addEventListener('keyup', onUp)
-    window.addEventListener('blur', release)
-    return () => {
-      release()
-      window.removeEventListener('keydown', onDown)
-      window.removeEventListener('keyup', onUp)
-      window.removeEventListener('blur', release)
-    }
+    return () => window.removeEventListener('keydown', onDown)
   }, [active])
 }
 
@@ -105,30 +85,14 @@ function newestTitle(id: BuildingId) {
   return newest
 }
 
-function PromptCard({ b, tour }: { b: Building; tour: boolean }) {
-  const { enter, cycleTour } = useWorld.getState()
+function PromptCard({ b }: { b: Building }) {
+  const { enter } = useWorld.getState()
   const items = entriesIn(b.id)
   const newest = newestTitle(b.id)
   return (
     <section className="hud-card hud-dark hud-prompt" aria-label={`${b.label}`}>
-      {tour ? (
-        <div className="hud-switcher">
-          <button type="button" className="hud-arrow" aria-label="Previous building" onClick={() => cycleTour(-1)}>
-            ‹
-          </button>
-          <h2 className="hud-prompt-title" aria-live="polite">
-            {b.label}
-          </h2>
-          <button type="button" className="hud-arrow" aria-label="Next building" onClick={() => cycleTour(1)}>
-            ›
-          </button>
-        </div>
-      ) : (
-        <>
-          <p className="hud-eyebrow">Press E · {b.label}</p>
-          <h2 className="hud-prompt-title">{b.tagline}</h2>
-        </>
-      )}
+      <p className="hud-eyebrow">{b.label}</p>
+      <h2 className="hud-prompt-title">{b.tagline}</h2>
       <p className="hud-prompt-meta">
         {items.length} item{items.length === 1 ? '' : 's'}
         {newest && (
@@ -141,6 +105,7 @@ function PromptCard({ b, tour }: { b: Building; tour: boolean }) {
       <button type="button" className="hud-enter" onClick={() => enter(b.id)}>
         Go inside →
       </button>
+      <p className="hud-prompt-hint">or click the building · Enter</p>
     </section>
   )
 }
@@ -195,6 +160,10 @@ function Minimap({ active }: { active: boolean }) {
           const [x, y] = map(b.position[0], b.position[1])
           return <rect key={b.id} x={x - 4} y={y - 4} width="8" height="8" fill="#C97F45" />
         })}
+        {STOPS.map((s, i) => {
+          const [x, y] = map(s.x, s.z)
+          return <circle key={i} cx={x} cy={y} r="1.6" fill="#FFF3E2" />
+        })}
         <circle
           ref={dot}
           r="4.5"
@@ -241,9 +210,7 @@ function BootScreen() {
 export function IslandShell({ active }: { active: boolean }) {
   const [mounted, setMounted] = useState(false)
   const [ready, setReady] = useState(false)
-  const tour = useWorld((s) => s.tour)
   const near = useWorld((s) => s.near)
-  const tourIndex = useWorld((s) => s.tourIndex)
   const lastBuilding = useOS((s) => s.lastBuilding)
   const { profile } = content
   useIslandKeys(active)
@@ -253,16 +220,12 @@ export function IslandShell({ active }: { active: boolean }) {
     // Client-only mount: the server can't know about WebGL, so the scene appears after hydration.
     // oxlint-disable-next-line react/set-state-in-effect
     setMounted(true)
-    // Touch screens get tour mode (‹ › between buildings) instead of keyboard driving.
-    if (window.matchMedia('(pointer: coarse)').matches) useWorld.getState().setTour(true)
   }, [])
 
   // Coming back out of ChrisOS: park in front of the building we left.
   useEffect(() => {
     if (!active || !lastBuilding) return
-    const b = BUILDINGS.find((x) => x.id === lastBuilding)!
-    parkAt(b)
-    useWorld.setState({ tourIndex: BUILDINGS.indexOf(b) })
+    parkAt(lastBuilding)
   }, [active, lastBuilding])
 
   const skip = (e: MouseEvent) => {
@@ -270,7 +233,7 @@ export function IslandShell({ active }: { active: boolean }) {
     e.preventDefault()
     useOS.getState().enterOS([])
   }
-  const focused = tour ? BUILDINGS[tourIndex] : BUILDINGS.find((b) => b.id === near)
+  const focused = BUILDINGS.find((b) => b.id === near)
 
   return (
     <div className="island" hidden={!active}>
@@ -282,14 +245,6 @@ export function IslandShell({ active }: { active: boolean }) {
           </p>
         </div>
         <div className="hud-actions">
-          <button
-            type="button"
-            className="hud-card hud-btn"
-            aria-pressed={tour}
-            onClick={() => useWorld.getState().setTour(!tour)}
-          >
-            Tour mode
-          </button>
           <a href="/os" className="hud-skip" onClick={skip}>
             Skip to classic site →
           </a>
@@ -309,23 +264,22 @@ export function IslandShell({ active }: { active: boolean }) {
         </div>
 
         <div className="hud-bottom">
-          {!tour && (
-            <div className="hud-card hud-keys">
-              <div className="hud-keycaps" aria-hidden="true">
-                <span />
-                <kbd>W</kbd>
-                <span />
-                <kbd>A</kbd>
-                <kbd>S</kbd>
-                <kbd>D</kbd>
-              </div>
-              <p>
-                Hop to a building
-                <br />E · enter · T · tour mode
-              </p>
+          <div className="hud-card hud-keys">
+            <div className="hud-keycaps" aria-hidden="true">
+              <span />
+              <kbd>W</kbd>
+              <span />
+              <kbd>A</kbd>
+              <kbd>S</kbd>
+              <kbd>D</kbd>
             </div>
-          )}
-          {focused ? <PromptCard b={focused} tour={tour} /> : <span className="hud-spacer" />}
+            <p>
+              Hop between spots
+              <br />
+              Click a building to go in
+            </p>
+          </div>
+          {focused ? <PromptCard b={focused} /> : <p className="hud-card hud-tap">Tap a building to go inside</p>}
           <Minimap active={active && mounted} />
         </div>
 
@@ -337,7 +291,7 @@ export function IslandShell({ active }: { active: boolean }) {
                   href={`/os/${b.id}`}
                   onClick={(e) => {
                     e.preventDefault()
-                    useWorld.getState().enter(b.id)
+                    useWorld.getState().visit(b.id)
                   }}
                 >
                   {b.label}: {b.tagline}

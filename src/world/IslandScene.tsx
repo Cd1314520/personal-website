@@ -1,26 +1,29 @@
 // The WebGL island. Lazy-loaded so ChrisOS routes never download three.js.
 import { Html, PerformanceMonitor } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useMemo, useRef, useState } from 'react'
-import { Vector3, type Group } from 'three'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Vector3, type Group, type Mesh } from 'three'
 import { BUILDINGS } from '../config/buildings.ts'
 import { content } from '../content/index.ts'
-import { car, isHopping, nearestBuilding, RADIUS, stepCar } from './car.ts'
+import { car, currentBuilding, hopTo, RADIUS, setReducedMotion, stepCar, STOPS } from './car.ts'
 import { BuildingMesh, Car, Ground, Trees } from './models.tsx'
-import { C, MODEL_HEIGHT } from './palette.ts'
+import { C, mat, MODEL_HEIGHT } from './palette.ts'
 import { PUSH_FULL_S, PUSH_SHORT_S, useWorld } from './worldStore.ts'
 
-const FOLLOW = new Vector3(36, 41, 36)
-const TOUR = new Vector3(27, 29, 27)
+// Camera offset from the car. Narrow screens pull back so all buildings still fit across.
+const FOLLOW = new Vector3(40, 46, 40)
+const zoomFor = (aspect: number) => Math.min(Math.max(1.3 / aspect, 1), 3)
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
 
 function CameraRig() {
   const camera = useThree((s) => s.camera)
+  const aspect = useThree((s) => s.viewport.aspect)
   const look = useRef(new Vector3(car.x, 0, car.z))
   const push = useRef<{ start: number; from: Vector3; fromLook: Vector3 } | null>(null)
   const reduced = useMemo(() => reducedMotion(), [])
   const tmp = useMemo(() => ({ pos: new Vector3(), target: new Vector3() }), [])
+  const placed = useRef(false)
 
   useFrame((state, dt) => {
     const w = useWorld.getState()
@@ -45,10 +48,11 @@ function CameraRig() {
     }
     push.current = null
 
-    const b = w.tour ? BUILDINGS[w.tourIndex] : null
-    const target = b ? tmp.target.set(b.position[0], 2, b.position[1]) : tmp.target.set(car.x, 0, car.z)
-    const desired = tmp.pos.copy(target).add(b ? TOUR : FOLLOW)
-    const k = reduced ? 1 : 1 - Math.exp(-dt * (b ? 3 : 4.5))
+    const target = tmp.target.set(car.x, 0, car.z)
+    const desired = tmp.pos.copy(FOLLOW).multiplyScalar(zoomFor(aspect)).add(target)
+    // First frame: start in place instead of panning in from the default camera position.
+    const k = reduced || !placed.current ? 1 : 1 - Math.exp(-dt * 3.5)
+    placed.current = true
     camera.position.lerp(desired, k)
     look.current.lerp(target, k)
     camera.lookAt(look.current)
@@ -58,21 +62,62 @@ function CameraRig() {
 
 function CarController() {
   const ref = useRef<Group>(null)
+  useEffect(() => {
+    setReducedMotion(reducedMotion())
+  }, [])
   useFrame((_, dt) => {
     const w = useWorld.getState()
-    if (!w.tour && !w.transition) stepCar(Math.min(dt, 0.05))
+    if (!w.transition) {
+      const enter = stepCar(Math.min(dt, 0.05))
+      if (enter) w.enter(enter)
+    }
     ref.current?.position.set(car.x, car.y, car.z)
     if (ref.current) ref.current.rotation.y = car.heading
-    if (!isHopping()) w.setNear(w.tour || w.transition ? null : (nearestBuilding()?.id ?? null))
+    w.setNear(w.transition ? null : (currentBuilding()?.id ?? null))
   })
   return <Car ref={ref} />
 }
 
+const pointer = (on: boolean) => () => (document.body.style.cursor = on ? 'pointer' : '')
+
+/** The spots the car hops between: a tile per building door (in its color) plus the center. */
+function Pads() {
+  const ring = useRef<Mesh>(null)
+  useFrame(() => {
+    const s = STOPS[car.stop]
+    ring.current?.position.set(s.x, 0.12, s.z)
+  })
+  return (
+    <group>
+      {STOPS.map((s, i) => (
+        <group
+          key={i}
+          position={[s.x, 0, s.z]}
+          onClick={(e) => {
+            e.stopPropagation()
+            if (!useWorld.getState().transition) hopTo(i)
+          }}
+          onPointerOver={pointer(true)}
+          onPointerOut={pointer(false)}
+        >
+          <mesh position={[0, 0.05, 0]} material={mat(C.sideR)} receiveShadow>
+            <boxGeometry args={[4.6, 0.1, 4.6]} />
+          </mesh>
+          <mesh position={[0, 0.1, 0]} material={mat(s.building?.color ?? C.dash)} receiveShadow>
+            <boxGeometry args={[3.8, 0.12, 3.8]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh ref={ring} rotation-x={-Math.PI / 2} material={mat(C.car)}>
+        <ringGeometry args={[2.5, 3.1, 4, 1, Math.PI / 4]} />
+      </mesh>
+    </group>
+  )
+}
+
 function Buildings() {
   const near = useWorld((s) => s.near)
-  const tour = useWorld((s) => s.tour)
-  const tourIndex = useWorld((s) => s.tourIndex)
-  const focused = tour ? BUILDINGS[tourIndex].id : near
+  const visit = useWorld((s) => s.visit)
   // Scaffolding = a project still in progress in that building (generated from content).
   const active = useMemo(
     () =>
@@ -80,11 +125,24 @@ function Buildings() {
     [],
   )
   return BUILDINGS.map((b) => (
-    <BuildingMesh key={b.id} b={b} active={active.has(b.id)}>
-      <Html position={[0, MODEL_HEIGHT[b.model] + 1.5, 0]} center zIndexRange={[10, 0]} pointerEvents="none">
-        <span className={`bld-label${focused === b.id ? ' is-focused' : ''}`}>{b.label}</span>
-      </Html>
-    </BuildingMesh>
+    // Click a building (or its name tag) to hop to its door and go inside.
+    <group
+      key={b.id}
+      onClick={(e) => {
+        e.stopPropagation()
+        visit(b.id)
+      }}
+      onPointerOver={pointer(true)}
+      onPointerOut={pointer(false)}
+    >
+      <BuildingMesh b={b} active={active.has(b.id)}>
+        <Html position={[0, MODEL_HEIGHT[b.model] + 1.5, 0]} center zIndexRange={[1, 0]}>
+          <span className={`bld-label${near === b.id ? ' is-focused' : ''}`} onClick={() => visit(b.id)}>
+            {b.label}
+          </span>
+        </Html>
+      </BuildingMesh>
+    </group>
   ))
 }
 
@@ -97,7 +155,7 @@ export default function IslandScene({ active, onReady }: { active: boolean; onRe
       dpr={[1, dpr]}
       shadows
       flat
-      camera={{ fov: 34, near: 1, far: 300, position: [car.x + FOLLOW.x, FOLLOW.y, car.z + FOLLOW.z] }}
+      camera={{ fov: 34, near: 1, far: 400, position: [car.x + FOLLOW.x, FOLLOW.y, car.z + FOLLOW.z] }}
       aria-hidden="true"
       onCreated={({ gl, scene, camera }) => {
         // Compile shaders up front, then reveal the canvas (it fades in over the sky color).
@@ -121,6 +179,7 @@ export default function IslandScene({ active, onReady }: { active: boolean; onRe
       />
       <Ground />
       <Trees />
+      <Pads />
       <Buildings />
       <CarController />
       <CameraRig />

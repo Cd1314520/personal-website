@@ -117,21 +117,6 @@
   gap: 10px;
 }
 
-.hud-btn {
-  min-height: 48px;
-  padding: 0 18px;
-  border: 0;
-  color: var(--ink-warm);
-  font: 600 15px var(--display);
-  cursor: pointer;
-}
-
-.hud-btn[aria-pressed='true'] {
-  background: var(--ink-warm);
-  color: var(--card);
-  box-shadow: 0 6px 0 var(--ink-deep);
-}
-
 .hud-skip {
   display: inline-flex;
   align-items: center;
@@ -146,7 +131,6 @@
 }
 
 .hud-skip:hover,
-.hud-btn:hover,
 .hud-enter:hover {
   transform: translateY(2px);
 }
@@ -218,28 +202,6 @@
   color: #f1dcc4;
 }
 
-.hud-switcher {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.hud-switcher .hud-prompt-title {
-  flex: 1;
-  text-align: center;
-}
-
-.hud-arrow {
-  width: 44px;
-  height: 44px;
-  border: 2px solid var(--card);
-  border-radius: 12px;
-  background: transparent;
-  color: var(--card);
-  font: 800 24px/1 var(--display);
-  cursor: pointer;
-}
-
 .hud-enter {
   align-self: flex-start;
   min-height: 44px;
@@ -252,8 +214,20 @@
   cursor: pointer;
 }
 
-.hud-spacer {
-  flex: 0 1 380px;
+.hud-prompt-hint {
+  margin: 0;
+  font-family: var(--label);
+  font-size: 12px;
+  color: #f1dcc4;
+}
+
+/* Phones only: the keyboard card is hidden there, so say how to get in. */
+.hud-tap {
+  display: none;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .hud-minimap {
@@ -278,6 +252,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
+  cursor: pointer;
   transition: transform 0.15s ease;
 }
 
@@ -389,14 +364,17 @@
     padding: 10px 14px;
   }
   .hud-keys,
-  .hud-minimap,
-  .hud-spacer {
+  .hud-minimap {
     display: none;
+  }
+  .hud-tap {
+    display: block;
+    flex: 1 1 100%;
+    text-align: center;
   }
   .hud-prompt {
     flex: 1 1 100%;
   }
-  .hud-btn,
   .hud-skip {
     min-height: 44px;
     padding: 0 14px;

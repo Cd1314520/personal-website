@@ -1,103 +1,142 @@
-// The car hops one step at a time in screen directions (W = up the screen, D = right, …), Crossy Road
-// style. Plain mutable state stepped every frame, so nothing re-renders while moving.
-import { BUILDINGS, type Building, type BuildingModel } from '../config/buildings.ts'
+// Board-game movement: the car hops between fixed spots (one at the island center, one at each
+// building's door). Plain mutable state stepped every frame, so hopping never re-renders React.
+import { BUILDINGS, type Building, type BuildingId, type BuildingModel } from '../config/buildings.ts'
 
 export const ISLAND_HALF = 36
 
-/** Footprint radius per building model, used for collisions and the "press E" range. */
+/** Footprint radius per building model; a building's spot sits just outside it. */
 export const RADIUS: Record<BuildingModel, number> = { lab: 6.5, workshop: 6, tower: 5, dome: 6.5, hall: 6 }
-export const ENTER_RANGE = 5
 
-export type Dir = 'up' | 'down' | 'left' | 'right'
+export type Stop = { x: number; z: number; building: Building | null }
 
-// The camera looks from +x,+z, so "up the screen" is world (-x,-z) and "right" is (+x,-z).
-// One hop moves 3 units along both axes: from the center, 3 hops up lands at the Robot Lab door.
-const STEP = 3
-const MOVES: Record<Dir, [number, number]> = { up: [-1, -1], down: [1, 1], left: [-1, 1], right: [1, -1] }
-// Heading is the car's yaw; its nose points along (cos h, -sin h) in world x/z.
-const HEADINGS: Record<Dir, number> = {
-  up: (3 * Math.PI) / 4,
-  right: Math.PI / 4,
-  down: -Math.PI / 4,
-  left: (-3 * Math.PI) / 4,
-}
-
-const HOP_S = 0.2
-const HOP_HEIGHT = 1.4
-const BUMP_HEIGHT = 0.5
-const CAR_R = 1.3
-
-export const car = { x: 0, z: 0, y: 0, heading: HEADINGS.up }
-
-/** Keys currently held; holding one keeps hopping. */
-export const keys: Record<Dir, boolean> = { up: false, down: false, left: false, right: false }
-
-let hop: { fromX: number; fromZ: number; toX: number; toZ: number; height: number; t: number } | null = null
-let queued: Dir | null = null
-
-/** A key press: remembered even if released before the next frame, so quick taps always hop. */
-export function press(dir: Dir) {
-  queued = dir
-}
-
-function blocked(x: number, z: number) {
-  const edge = ISLAND_HALF - 2
-  if (Math.abs(x) > edge || Math.abs(z) > edge) return true
-  return BUILDINGS.some((b) => Math.hypot(x - b.position[0], z - b.position[1]) < RADIUS[b.model] + CAR_R)
-}
-
-function startHop(dir: Dir) {
-  const [mx, mz] = MOVES[dir]
-  const toX = car.x + mx * STEP
-  const toZ = car.z + mz * STEP
-  car.heading = HEADINGS[dir]
-  // Something in the way: hop on the spot instead.
-  hop = blocked(toX, toZ)
-    ? { fromX: car.x, fromZ: car.z, toX: car.x, toZ: car.z, height: BUMP_HEIGHT, t: 0 }
-    : { fromX: car.x, fromZ: car.z, toX, toZ, height: HOP_HEIGHT, t: 0 }
-}
-
-export function stepCar(dt: number) {
-  if (hop) {
-    hop.t = Math.min(hop.t + dt / HOP_S, 1)
-    car.x = hop.fromX + (hop.toX - hop.fromX) * hop.t
-    car.z = hop.fromZ + (hop.toZ - hop.fromZ) * hop.t
-    car.y = Math.sin(Math.PI * hop.t) * hop.height
-    if (hop.t < 1) return
-    hop = null
-    car.y = 0
-  }
-  const held = (Object.keys(keys) as Dir[]).find((d) => keys[d])
-  const next = queued ?? held
-  queued = null
-  if (next) startHop(next)
-}
-
-/** True between hops; used to keep the "press E" card from flickering mid-air. */
-export const isHopping = () => hop !== null
-
-export function nearestBuilding(): Building | null {
-  let best: Building | null = null
-  let bestD = Infinity
-  for (const b of BUILDINGS) {
-    const d = Math.hypot(car.x - b.position[0], car.z - b.position[1]) - RADIUS[b.model]
-    if (d < ENTER_RANGE && d < bestD) {
-      best = b
-      bestD = d
-    }
-  }
-  return best
-}
-
-/** Park the car in front of a building, facing the island center (used when leaving ChrisOS). */
-export function parkAt(b: Building) {
+/** In front of a building, on the side facing the island center. */
+function doorstep(b: Building): Stop {
   const [bx, bz] = b.position
   const len = Math.hypot(bx, bz) || 1
   const dist = RADIUS[b.model] + 3.5
-  hop = null
-  queued = null
-  car.x = bx - (bx / len) * dist
-  car.z = bz - (bz / len) * dist
+  return { x: bx - (bx / len) * dist, z: bz - (bz / len) * dist, building: b }
+}
+
+export const STOPS: Stop[] = [{ x: 0, z: 0, building: null }, ...BUILDINGS.map(doorstep)]
+
+// Screen directions in world space. The camera looks from +x,+z, so "up" on screen is -x,-z.
+const R = Math.SQRT1_2
+export const DIRS = {
+  up: [-R, -R],
+  down: [R, R],
+  left: [-R, R],
+  right: [R, -R],
+} as const
+export type Dir = keyof typeof DIRS
+
+const MAX_ANGLE_COS = Math.cos((55 * Math.PI) / 180)
+
+/** Closest spot roughly in that screen direction, or null at the edge of the board. */
+export function neighbor(from: number, dir: Dir): number | null {
+  const [dx, dz] = DIRS[dir]
+  const here = STOPS[from]
+  let best: number | null = null
+  let bestScore = Infinity
+  STOPS.forEach((s, i) => {
+    if (i === from) return
+    const vx = s.x - here.x
+    const vz = s.z - here.z
+    const d = Math.hypot(vx, vz)
+    const cos = (vx * dx + vz * dz) / d
+    if (cos < MAX_ANGLE_COS) return
+    const score = d * (2 - cos) // prefer near, then straight ahead
+    if (score < bestScore) {
+      best = i
+      bestScore = score
+    }
+  })
+  return best
+}
+
+export const stopOf = (building: BuildingId) => STOPS.findIndex((s) => s.building?.id === building)
+
+type Hop = { ax: number; az: number; to: number; t: number; duration: number; height: number }
+
+export const car = {
+  stop: 0,
+  x: STOPS[0].x,
+  y: 0,
+  z: STOPS[0].z,
+  heading: (3 * Math.PI) / 4,
+  hop: null as Hop | null,
+  /** One queued direction, so tapping keys quickly feels responsive. */
+  queued: null as Dir | null,
+  /** Building to go into once the current hop lands (set by clicking a building). */
+  enterOnLand: null as BuildingId | null,
+}
+
+let reducedMotion = false
+export const setReducedMotion = (on: boolean) => (reducedMotion = on)
+
+/** Hop from wherever the car is now (even mid-air) to a spot. */
+export function hopTo(to: number) {
+  if (to === car.stop && !car.hop) return
+  const b = STOPS[to]
+  const d = Math.hypot(b.x - car.x, b.z - car.z)
+  car.heading = Math.atan2(-(b.z - car.z), b.x - car.x)
+  car.hop = {
+    ax: car.x,
+    az: car.z,
+    to,
+    t: 0,
+    duration: reducedMotion ? 0.12 : 0.28 + d * 0.012,
+    height: reducedMotion ? 0 : 1.4 + d * 0.06,
+  }
+  car.stop = to
+}
+
+export function hop(dir: Dir) {
+  if (car.hop) {
+    car.queued = dir
+    return
+  }
+  const to = neighbor(car.stop, dir)
+  if (to !== null) hopTo(to)
+}
+
+/** Advances the hop. Returns the building to enter when a hop that should end inside one lands. */
+export function stepCar(dt: number): BuildingId | null {
+  const h = car.hop
+  if (!h) return null
+  h.t = Math.min(h.t + dt / h.duration, 1)
+  const b = STOPS[h.to]
+  const k = h.t < 0.5 ? 2 * h.t * h.t : 1 - (-2 * h.t + 2) ** 2 / 2
+  car.x = h.ax + (b.x - h.ax) * k
+  car.z = h.az + (b.z - h.az) * k
+  car.y = 4 * h.height * h.t * (1 - h.t)
+  if (h.t < 1) return null
+
+  car.hop = null
   car.y = 0
-  car.heading = Math.atan2(bz / len, -bx / len)
+  const enter = car.enterOnLand
+  car.enterOnLand = null
+  if (enter) return enter
+  if (car.queued) {
+    const dir = car.queued
+    car.queued = null
+    hop(dir)
+  }
+  return null
+}
+
+/** Building whose doorstep the car is standing on. */
+export const currentBuilding = () => (car.hop ? null : (STOPS[car.stop].building ?? null))
+
+/** Jump straight to a building's spot (used when coming back out of ChrisOS). */
+export function parkAt(id: BuildingId) {
+  const i = stopOf(id)
+  if (i < 0) return
+  car.stop = i
+  car.x = STOPS[i].x
+  car.z = STOPS[i].z
+  car.y = 0
+  car.hop = null
+  car.queued = null
+  car.enterOnLand = null
+  car.heading = Math.atan2(STOPS[i].z, -STOPS[i].x) // facing the island center
 }
