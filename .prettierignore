@@ -1,0 +1,6 @@
+dist
+dist-server
+node_modules
+.venv
+package-lock.json
+README.md
