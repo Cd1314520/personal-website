@@ -431,7 +431,15 @@ export function IslandShell({ active }: { active: boolean }) {
 
       <main className="island-main">
         <div className={`island-stage${ready ? ' is-ready' : ''}`}>
-          {!ready && <p className="island-loading">Loading the island…</p>}
+          {!ready && (
+            <div className="island-loading" role="status">
+              <span className="loading-hop" aria-hidden="true">
+                <span className="loading-car" />
+                <span className="loading-pad" />
+              </span>
+              <span>Building the island…</span>
+            </div>
+          )}
           {mounted && (
             <SceneBoundary>
               <Suspense fallback={null}>

@@ -1,16 +1,30 @@
 // Mini shell for the Terminal window. Pure: input in, output lines and an optional effect out.
 import type { FolderId } from '../config/buildings.ts'
 import { content, entriesIn, entryBySlug, folderById, FOLDERS } from '../content/index.ts'
+import { autoSky, SEASONS, TIMES } from '../config/sky.ts'
 import type { WinId } from '../routes.ts'
+import { useSky } from '../world/skyStore.ts'
 
 export type Tone = 'prompt' | 'hl' | 'muted' | 'err'
 export type Segment = { text: string; tone?: Tone }
 export type Line = Segment[]
-export type Effect = { open: WinId } | { clear: true } | { island: true }
+export type Effect = { open: WinId } | { clear: true } | { island: true } | { honk: true }
 export type Result = { lines: Line[]; effect?: Effect }
 
 const say = (text: string, tone?: Tone): Line => [{ text, tone }]
 const OPENABLE = ['about', 'resume', 'contact', 'terminal'] as const
+
+/** Hidden commands, listed only by 'cat .secrets'. */
+const SECRETS: [string, string][] = [
+  ['hello', 'say hi'],
+  ['honk', 'honk the car outside'],
+  ['weather', 'season and time on the island'],
+  ['coffee', 'refuel'],
+  ['rm -rf /', "please don't"],
+  ['sudo', 'you wish'],
+]
+
+const COFFEE = ['   ( (', '    ) )', '  ........', '  |      |]', '  \\      /', "   `----'"]
 
 const COMMANDS: [string, string][] = [
   ['help', 'show this list'],
@@ -46,6 +60,7 @@ export function completions(input: string): string[] {
 }
 
 function ls(arg?: string): Line[] {
+  if (arg === '-a' || arg === '-la' || arg === '-al') return [[{ text: '.secrets  ', tone: 'muted' }, ...ls()[0]]]
   if (!arg || arg === '~' || arg === '.') {
     return [[...FOLDERS.map((f) => ({ text: `${f.id}/  `, tone: 'hl' as const })), { text: 'now.txt' }]]
   }
@@ -86,6 +101,7 @@ export function run(input: string): Result {
             { text: d, tone: 'muted' },
           ]),
           say('Tab completes, ↑ ↓ walk through history.', 'muted'),
+          say('Psst: some files here are hidden.', 'muted'),
         ],
       }
     case 'whoami':
@@ -94,6 +110,13 @@ export function run(input: string): Result {
       return { lines: ls(arg || undefined) }
     case 'cat': {
       if (arg === 'now.txt') return { lines: now.lines.map((l) => say(`• ${l}`)) }
+      if (arg === '.secrets')
+        return {
+          lines: SECRETS.map(([c, d]): Line => [
+            { text: `  ${c.padEnd(12)}`, tone: 'hl' },
+            { text: d, tone: 'muted' },
+          ]),
+        }
       const e = entryBySlug.get(arg.replace(/\.md$/, ''))
       if (e) return { lines: [say(e.title, 'hl'), say(e.summary), say(`open ${e.slug}  → full write-up`, 'muted')] }
       return { lines: [say(`cat: ${arg || '(nothing)'}: no such file. Try 'cat now.txt'.`, 'err')] }
@@ -114,6 +137,30 @@ export function run(input: string): Result {
       return { lines: [say('heading back outside…', 'muted')], effect: { island: true } }
     case 'sudo':
       return { lines: [say('Permission denied. Nice try.', 'err')] }
+    case 'hello':
+    case 'hi':
+      return { lines: [say(`Hi! I'm ${profile.preferredName}. Type 'help' to look around.`)] }
+    case 'honk':
+      return {
+        lines: [say('Beep beep!', 'hl'), say('(the car outside heard that, if sound is on)', 'muted')],
+        effect: { honk: true },
+      }
+    case 'weather': {
+      const { sky, pick } = useSky.getState()
+      const now = sky ?? autoSky(new Date())
+      const mode = pick.season === 'auto' && pick.time === 'auto' ? 'following your clock' : 'picked by you'
+      return {
+        lines: [say(`${SEASONS[now.season].label}, ${TIMES[now.time].label.toLowerCase()} on the island (${mode}).`)],
+      }
+    }
+    case 'coffee':
+      return { lines: [...COFFEE.map((l) => say(l, 'hl')), say('Brewing… done. Back to work.')] }
+    case 'rm':
+      return { lines: [say('rm: permission denied. Everything here is load-bearing.', 'err')] }
+    case 'vim':
+    case 'nano':
+    case 'emacs':
+      return { lines: [say('No editors in here. The whole site is Markdown files in content/ anyway.', 'muted')] }
     default:
       return { lines: [say(`command not found: ${cmd}. Type 'help'.`, 'err')] }
   }

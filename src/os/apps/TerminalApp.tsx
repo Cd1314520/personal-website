@@ -1,3 +1,4 @@
+import { play } from '../../world/sound.ts'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useOS } from '../../store.ts'
 import { completions, run, type Line } from '../terminal.ts'
@@ -35,6 +36,7 @@ export function TerminalApp() {
     setBlocks((b) => [...b, { id: nextId.current++, input, lines }])
     if (effect && 'open' in effect) useOS.getState().open(effect.open)
     if (effect && 'island' in effect) useOS.getState().toIsland()
+    if (effect && 'honk' in effect) play('honk')
   }
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {

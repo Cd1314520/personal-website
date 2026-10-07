@@ -43,12 +43,65 @@
 .island-loading {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
   margin: 0;
   font-family: var(--label);
   font-size: 14px;
   color: var(--muted-warm);
+}
+
+/* The little blue car hopping on its pad while three.js loads. */
+.loading-hop {
+  position: relative;
+  width: 64px;
+  height: 46px;
+}
+
+.loading-car {
+  position: absolute;
+  left: 18px;
+  bottom: 10px;
+  width: 28px;
+  height: 12px;
+  border-radius: 4px;
+  background: #2d5bd8;
+  animation: loading-hop 0.9s ease-in-out infinite;
+}
+
+.loading-car::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: -8px;
+  width: 13px;
+  height: 9px;
+  border-radius: 3px 3px 0 0;
+  background: #9db6f2;
+}
+
+.loading-pad {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 2px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--card);
+  box-shadow: 0 3px 0 var(--card-shadow);
+}
+
+@keyframes loading-hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-16px) rotate(-6deg);
+  }
 }
 
 /* ---------- HUD ---------- */
@@ -523,6 +576,7 @@
 @media (prefers-reduced-motion: reduce) {
   .island-gl,
   .bld-label,
+  .loading-car,
   .boot-bar span {
     transition: none;
     animation: none;
