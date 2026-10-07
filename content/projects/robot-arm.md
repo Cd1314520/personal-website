@@ -10,6 +10,7 @@ role: 'Solo: design, build, code'
 tags: [Arduino, Python, pygame, I²C, PCA9685, 3D printing]
 links:
   github: https://github.com/Cd1314520/ps5-robotic-arm
+  video: https://www.linkedin.com/feed/update/urn:li:activity:7497382149130465281/
 featured: true
 ---
 

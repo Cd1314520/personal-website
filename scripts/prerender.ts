@@ -50,7 +50,12 @@ function head(path: string): string {
     `<meta property="og:title" content="${esc(title)}" />`,
     `<meta property="og:description" content="${esc(description)}" />`,
     `<meta property="og:url" content="${url}" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    `<meta property="og:image" content="${SITE_URL}/og.png" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:alt" content="Chris (Qizan) Dong, Electrical Engineering student at the University of Houston, next to an illustrated workshop island" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:image" content="${SITE_URL}/og.png" />`,
     `<script type="application/ld+json">${personJsonLd}</script>`,
   ].join('\n    ')
 }
