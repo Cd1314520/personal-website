@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // Vercel Function: POST /api/contact → email via Resend's REST API.
 // Env vars (Vercel → Settings → Environment Variables): RESEND_API_KEY (required),
 // CONTACT_TO and CONTACT_FROM (optional; CONTACT_FROM needs a domain verified in Resend).
