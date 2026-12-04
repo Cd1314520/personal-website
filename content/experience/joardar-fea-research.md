@@ -10,6 +10,12 @@ start: 2026-07
 tags: [ANSYS MAPDL, PyMAPDL, Python, PyTorch, U-Net, NSGA-II, FEA, SSH]
 ---
 
+## Paper
+
+P. Edara, I. AlHasan, C. Dong, G. Bhat and B. K. Joardar, "Reliable Design of Flexible Hybrid Electronics." Submitted to the 45th IEEE VLSI Test Symposium (paper #160, under review), in the Machine Learning for Test and Security topic.
+
+Flexible hybrid electronics put rigid chips on soft, bendable substrates, and bending stresses the circuit. The paper explores board designs at the system level to find layouts with lower stress, even when the board is bent.
+
 ## Simulation pipeline
 
 - A headless PyMAPDL pipeline that writes the boards itself (ICs, wires, maze-routed copper traces), meshes them at about 120,000 nodes and runs stress, thermal and fatigue simulations with no manual GUI steps.
