@@ -17,17 +17,19 @@ skills:
       Arduino UNO,
       ESP32 / ESP32-C3,
       Raspberry Pi Pico,
-      NVIDIA Jetson,
+      NVIDIA Jetson Orin Nano,
       I²C / SPI,
       Servo & actuator control,
       Power distribution,
       PCB design (KiCad),
       3D printing,
     ]
-  Robotics: [ROS 2, LiDAR / camera sensor fusion]
-  AI: [LLM API integration, Multi-provider routing, Agentic workflows, Claude Code]
-  Software: [Python, Arduino / Embedded C, C++, REST APIs, Flask, Vercel, Git / GitHub, SSH / conda]
-  Engineering tools: [ANSYS Mechanical APDL, PyMAPDL, MATLAB, Fusion 360, Advanced Excel]
+  Robotics:
+    [ROS 2, LiDAR / camera sensor fusion, SLAM (GLIM), OctoMap, Semantic mapping, Object tracking (Kalman filter)]
+  AI & ML:
+    [PyTorch, U-Net, NSGA-II, TensorRT, LLM API integration, Multi-provider routing, Agentic workflows, Claude Code]
+  Software: [Python, Arduino / Embedded C, C++, Next.js, REST APIs, Flask, Vercel, Git / GitHub, SSH / conda]
+  Engineering tools: [ANSYS Mechanical APDL, PyMAPDL, MATLAB, Fusion 360, FreeCAD, Advanced Excel]
 community: [Cloud Native Houston, Side Project Society, Houston Open Source Society]
 ---
 

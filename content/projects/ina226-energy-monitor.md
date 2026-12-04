@@ -14,4 +14,6 @@ I taught myself KiCad in about a week and took the board from schematic to a rou
 
 - Schematic plus ERC, which caught a shorted resistor when I highlighted the net.
 - Footprints assigned and a DRC-clean 2-layer board routed, with vias and a ground pour.
-- The INA226 reports V / I / P over I²C, so I can measure how much current the arm's servos actually draw.
+- An INA226 with a 2512 shunt resistor reports voltage, current and power over I²C to an ESP32, with screw terminals for the load. I built it to measure how much current the arm's servos actually draw.
+
+The board is designed and DRC-checked but not fabricated yet.

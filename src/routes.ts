@@ -59,7 +59,9 @@ export function metaFor(rawPath: string): { title: string; description: string }
   }
   if (section === 'projects' && arg && entryBySlug.has(arg)) {
     const e = entryBySlug.get(arg)!
-    return { title: `${e.title} · ${SITE}`, description: e.summary }
+    // Roles repeat ("Research Assistant" twice), so experience titles name the place: "… at NAIL Lab".
+    const place = e.kind === 'experience' ? ` at ${e.org.split(/[,(]/)[0].trim()}` : ''
+    return { title: `${e.title}${place} · ${SITE}`, description: e.summary }
   }
   if (path === '/resume') return { title: `Résumé · ${SITE}`, description: fallback.description }
   if (path === '/contact') return { title: `Contact · ${SITE}`, description: `Get in touch with ${preferredName}.` }

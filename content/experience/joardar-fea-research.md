@@ -1,23 +1,26 @@
 ---
-title: Undergraduate Researcher
+title: Research Assistant
 slug: pcb-thermal-fea-research
 org: ECE Department, University of Houston
 advisor: Dr. Biresh Joardar
-summary: A headless ANSYS pipeline that generates and solves thousands of PCBs, plus a U-Net that predicts their temperature fields.
+summary: A headless ANSYS pipeline that generates and solves PCBs, and PyTorch U-Nets that predict their stress, temperature and fatigue maps in under a second.
 buildings: [research]
 status: active
 start: 2026-07
-tags: [ANSYS MAPDL, PyMAPDL, Python, FEA, U-Net, CUDA, SSH]
+tags: [ANSYS MAPDL, PyMAPDL, Python, PyTorch, U-Net, NSGA-II, FEA, SSH]
 ---
 
 ## Simulation pipeline
 
-- A headless **PyMAPDL** pipeline: parametric board / IC / wire generation, maze-routed copper traces, a 1 mm mesh (~113k nodes) and coupled thermal–stress FEA, with zero manual GUI steps. The goal is an ML training set of 1,000–10,000 boards.
-- Deployed to a university Linux lab server over SSH, with process cleanup and node / core guards for the 2-core, 128,000-node student license.
-- Fixed a non-physical result (multi-thousand-°C readings caused by an unrealistic 1 V / 1,400 A assumption) by rebuilding the load on per-component power dissipation, which gives 22–74 °C.
+- A headless PyMAPDL pipeline that writes the boards itself (ICs, wires, maze-routed copper traces), meshes them at about 120,000 nodes and runs stress, thermal and fatigue simulations with no manual GUI steps.
+- It runs on a university Linux lab server over SSH, with process cleanup and core and node guards for the 2-core, 128,000-node student license.
+- The first thermal results read several thousand °C. I traced that to an unrealistic 1 V / 1,400 A source assumption and rebuilt the model on per-component power, which gives 22 to 74 °C.
+- The current dataset has 210 boards with stress, thermal and three-point-bend fatigue labels.
 
 ## Machine learning
 
-- Generated a 300-board ANSYS dataset with zero failures, plus a board-to-graph and grid-CSV pipeline.
-- Trained a **U-Net** on a CUDA lab server to predict PCB temperature fields: **2.32 °C validation MAE**, and **0.67 °C** on the best board.
-- Reverse-engineered an undocumented feature format cell by cell (100 grid cells) and implemented a diffused heat-source feature that correlates **0.92** with the reference field.
+- PyTorch U-Nets predict a board's stress, temperature and fatigue maps in under a second, where ANSYS takes minutes.
+- Fatigue R² went from 0.80 to 0.95 after I replaced a noisy single-node label with a 5 mm wire average.
+- On new designs checked in ANSYS, the models rank boards with a Spearman correlation of 0.96 (temperature) and 0.97 (fatigue).
+- An NSGA-II layout search running on the models found 8 boards that meet a tight fatigue limit. The same search run directly on ANSYS found 0 in 417 runs.
+- Earlier work: a 300-board temperature dataset reached 2.32 °C validation MAE (0.67 °C on the best board).

@@ -1,8 +1,9 @@
 ---
-updated: 2026-10
+updated: 2026-12
 ---
 
-- Training a U-Net to predict PCB temperature fields from ANSYS simulations (Dr. Joardar's lab).
-- Learning ROS 2 and building LiDAR + camera fusion on a Jetson for drone perception (NAIL Lab).
+- Training PyTorch U-Nets that predict PCB stress, temperature and fatigue, and searching board layouts with NSGA-II (Dr. Joardar's lab).
+- Building a real-time semantic map for a drone with ROS 2, LiDAR and a Jetson (NAIL Lab).
 - Sizing the power system for the Cosmic Coogs Mars rover.
-- Rebuilding this website as a little island you can hop around.
+- Making short videos for small Asian restaurants, starting with my family's ramen shop.
+- Looking for a Summer 2027 internship in electrical, embedded or robotics engineering.

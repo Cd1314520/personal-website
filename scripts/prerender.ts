@@ -16,7 +16,7 @@ type ServerEntry = {
 const root = join(import.meta.dirname, '..')
 const dist = join(root, 'dist')
 const serverDir = join(root, 'dist-server')
-const SITE_URL = (process.env.SITE_URL ?? 'https://personal-website-one-gamma-77.vercel.app').replace(/\/$/, '')
+const SITE_URL = (process.env.SITE_URL ?? 'https://chrisdong.vercel.app').replace(/\/$/, '')
 
 const { render, allRoutes, metaFor, content }: ServerEntry = await import(
   pathToFileURL(join(serverDir, 'entry-server.js')).href
