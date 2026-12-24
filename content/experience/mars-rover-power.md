@@ -7,6 +7,9 @@ buildings: [robotics, hardware]
 status: active
 start: 2026-08
 tags: [Power distribution, Battery selection, LiPo, Embedded systems]
+cover: /media/mars-rover-power/cover.webp
+coverAlt: "Illustration of a six-wheeled rover with a cutaway showing batteries and circuit boards"
+coverCaption: "AI illustration, not the team's rover"
 ---
 
 - Built a component-level power budget across 3 rails (compute; LiDAR / camera / GNSS sensor suite; 8-motor drive), totalling **172–273 W** battery-side, used to size the converters.

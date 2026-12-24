@@ -7,6 +7,9 @@ status: done
 team: true
 role: Team member, Team Selene (five students)
 tags: [NASA Space Apps, Lunar exploration, 3D]
+cover: /media/nasa-space-apps-moonwalker/cover.webp
+coverAlt: "Illustration of a lunar rover, a lander and three marked landing sites on cratered terrain"
+coverCaption: "AI illustration, not a screenshot of the app"
 ---
 
 Team Selene built Moonwalker at the NASA Space Apps Challenge Houston 2026. It is a tool for planning lunar landing sites, with an explorable 3D mode where you drive a lunar rover.

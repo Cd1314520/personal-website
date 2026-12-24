@@ -7,7 +7,9 @@ status: done
 date: 2026-06
 role: Solo
 tags: [Claude Code, Obsidian, Scheduled agents, Python, Markdown]
-cover: /media/knowledge-system/cover.png
+cover: /media/knowledge-system/cover.webp
+coverAlt: "Illustration of a laptop sending notes into a network graph"
+coverCaption: "AI illustration"
 ---
 
 ## Knowledge capture

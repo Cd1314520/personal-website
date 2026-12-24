@@ -8,6 +8,9 @@ buildings: [research]
 status: active
 start: 2026-07
 tags: [ANSYS MAPDL, PyMAPDL, Python, PyTorch, U-Net, NSGA-II, FEA, SSH]
+cover: /media/pcb-thermal-fea-research/cover.webp
+coverAlt: "Illustration of a circuit board, half stress heat map and half mesh, next to a neural network"
+coverCaption: "AI illustration, not a simulation result"
 ---
 
 ## Paper

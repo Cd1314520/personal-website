@@ -8,6 +8,9 @@ buildings: [robotics, research]
 status: active
 start: 2026-08
 tags: [ROS 2, NVIDIA Jetson, Livox LiDAR, RealSense, GLIM SLAM, OctoMap, NanoOWL, TensorRT, Kalman filter, FreeCAD]
+cover: /media/nail-lab-drone-perception/cover.webp
+coverAlt: "Illustration of a drone mapping a room, with boxes around a chair and a table"
+coverCaption: "AI illustration, not the lab's drone"
 ---
 
 The drone carries a Jetson Orin Nano, a Livox MID-360 LiDAR and a RealSense D435i camera. I started this role while learning ROS 2.

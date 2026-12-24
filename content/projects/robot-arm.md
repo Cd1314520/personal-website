@@ -12,6 +12,9 @@ links:
   github: https://github.com/Cd1314520/ps5-robotic-arm
   video: https://www.linkedin.com/feed/update/urn:li:activity:7497382149130465281/
 featured: true
+cover: /media/robot-arm/cover.webp
+coverAlt: "Three frames of the robotic arm picking up a small block, carrying it and letting go"
+coverCaption: "Frames from my demo video"
 ---
 
 The DualSense sticks map to joint velocities. Python (pygame) reads the controller and streams commands over USB serial to an Arduino UNO, which drives a PCA9685 PWM board (I²C, address 0x40) running six servos: 3× MG996R and 3× MG90S, on an external 5 V / 2 A supply.

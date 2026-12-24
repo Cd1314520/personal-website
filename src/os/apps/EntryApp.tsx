@@ -18,7 +18,7 @@ export function EntryApp({ slug }: { slug: string }) {
 
   return (
     <article className="entry">
-      {e.kind === 'project' && (
+      {(e.kind === 'project' || e.cover) && (
         <div className="entry-cover">
           {e.cover ? (
             <img src={e.cover} alt={e.coverAlt ?? `${e.title} cover image`} loading="lazy" />
@@ -27,6 +27,7 @@ export function EntryApp({ slug }: { slug: string }) {
           )}
         </div>
       )}
+      {e.coverCaption && <p className="entry-cover-caption">{e.coverCaption}</p>}
       <div className="entry-main">
         <div className="entry-head">
           <h3 className="entry-title">{e.title}</h3>

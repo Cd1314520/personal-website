@@ -19,9 +19,9 @@ export function loadContent(root: string): { content: SiteContent; files: string
   const files: RawFiles = Object.fromEntries(paths.map((p) => [p, readFileSync(join(contentDir, p), 'utf8')]))
   const parsed = parseContent(files)
 
-  const missingCovers = parsed.projects
+  const missingCovers = [...parsed.projects, ...parsed.experience]
     .filter((p) => p.cover && !existsSync(join(root, 'public', p.cover)))
-    .map((p) => `projects/${p.slug}: cover ${p.cover} not found in public/`)
+    .map((p) => `${p.slug}: cover ${p.cover} not found in public/`)
   if (missingCovers.length) throw new Error(missingCovers.join('\n'))
 
   const slugs = new Set([...parsed.projects, ...parsed.experience].map((e) => e.slug))

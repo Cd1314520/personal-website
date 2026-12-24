@@ -7,6 +7,12 @@ const folders = z.array(z.enum(FOLDER_IDS)).min(1)
 const status = z.enum(['active', 'done', 'archived'])
 const links = z.record(z.string(), z.url()).default({})
 
+const cover = {
+  cover: z.string().startsWith('/media/').optional(),
+  coverAlt: z.string().optional(),
+  coverCaption: z.string().optional(), // shown under the image, e.g. to say it is an illustration
+}
+
 export const projectSchema = z
   .object({
     title: z.string().min(1),
@@ -19,8 +25,7 @@ export const projectSchema = z
     team: z.boolean().default(false),
     role: z.string().optional(),
     tags: z.array(z.string()).default([]),
-    cover: z.string().startsWith('/media/').optional(),
-    coverAlt: z.string().optional(),
+    ...cover,
     links,
     featured: z.boolean().default(false),
   })
@@ -40,6 +45,7 @@ export const experienceSchema = z
     end: yearMonth.optional(),
     dateLabel: z.string().optional(), // overrides the formatted date range, e.g. "Fall 2026–now"
     tags: z.array(z.string()).default([]),
+    ...cover,
     links,
   })
   .strict()
