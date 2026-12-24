@@ -16,4 +16,4 @@ Team Selene built Moonwalker at the NASA Space Apps Challenge Houston 2026. It i
 
 The project was one of Houston's 5 Global Nominees and advances to NASA Global Judging. The Houston judges scored it 5 out of 5 on every rubric criterion and praised its 30-second demo.
 
-NASA announces global finalists on December 17, 2026 and global winners on January 26, 2027.
+NASA extended global judging after a record number of submissions, so the global finalists have not been announced yet. Global winners are scheduled for January 26, 2027.
