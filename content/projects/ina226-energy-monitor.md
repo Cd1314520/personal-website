@@ -8,6 +8,7 @@ date: 2026-08
 role: Solo
 tags: [KiCad, PCB design, INA226, I²C, Power monitoring]
 cover: /media/ina226-energy-monitor/cover.png
+coverAlt: KiCad 3D render of the finished board (not a photo; screw terminals not modeled)
 ---
 
 I taught myself KiCad in about a week and took the board from schematic to a routed layout.
