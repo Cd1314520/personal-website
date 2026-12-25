@@ -9,7 +9,7 @@ links:
   github: https://github.com/cd1314520
   linkedin: https://www.linkedin.com/in/chrisdong0425/
 education:
-  - { degree: B.S. Electrical Engineering, school: University of Houston, end: 2029-05, expected: true }
+  - { degree: B.S. Electrical Engineering, school: University of Houston, end: 2029-05, expected: true, gpa: '3.9' }
   - { degree: A.S. Electrical Engineering, school: Lone Star College–CyFair, end: 2026-05, gpa: '3.5' }
 skills:
   Hardware & embedded:
